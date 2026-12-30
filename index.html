@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IT Asset Portal</title>
+  <style>
+    :root {
+      --primary: #1b4332;
+      --primary-light: #2d6a4f;
+      --accent: #1d4ed8;
+      --accent-hover: #1e40af;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --danger: #dc2626;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Arvo", Georgia, "Times New Roman", serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    header {
+      background: linear-gradient(135deg, var(--primary) 0%, #0f2922 65%, var(--accent) 100%);
+      color: #fff;
+      padding: 14px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header h1 { font-size: 1.2rem; }
+
+    .container {
+      max-width: 1040px;
+      margin: 24px auto;
+      padding: 0 16px 36px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+    .card-header {
+      background: #f8fafc;
+      border-bottom: 2px solid var(--primary);
+      padding: 13px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .card-header h2 { font-size: 1.02rem; color: var(--primary); }
+    .card-body { padding: 18px; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    @media (max-width: 760px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+
+    .form-group { margin-bottom: 12px; }
+    label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+      font-family: system-ui, sans-serif;
+    }
+    label span.req { color: var(--danger); }
+    input, select {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font-size: 0.9rem;
+      font-family: system-ui, sans-serif;
+      background: #fff;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.15);
+    }
+    input[readonly] {
+      background: #e2e8f0;
+      color: #334155;
+      font-weight: 700;
+      cursor: not-allowed;
+    }
+    .other-input { margin-top: 6px; }
+
+    .search-results {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-top: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+      background: #fff;
+    }
+    .search-row {
+      padding: 9px 12px;
+      border-bottom: 1px solid #e2e8f0;
+      cursor: pointer;
+      font-family: system-ui, sans-serif;
+      font-size: 0.85rem;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .search-row:hover { background: #eff6ff; }
+    .search-row:last-child { border-bottom: none; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 16px;
+      border: none;
+      border-radius: 7px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      font-family: system-ui, sans-serif;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--primary); color: #fff; width: 100%; }
+    .btn-primary:hover { background: var(--primary-light); }
+    .btn-accent { background: var(--accent); color: #fff; width: 100%; }
+    .btn-accent:hover { background: var(--accent-hover); }
+    .btn-remove {
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fecaca;
+      padding: 4px 8px;
+      border-radius: 5px;
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+
+    .alert {
+      padding: 9px 12px;
+      border-radius: 7px;
+      font-size: 0.84rem;
+      font-family: system-ui, sans-serif;
+      margin-bottom: 12px;
+      display: none;
+    }
+    .alert.error { display: block; background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+    .alert.success { display: block; background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+
+    .draft-wrap {
+      margin-top: 16px;
+      border-top: 2px dashed var(--border);
+      padding-top: 14px;
+    }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.8rem; font-family: system-ui, sans-serif; }
+    th { background: var(--primary); color: #fff; padding: 8px 10px; text-align: left; white-space: nowrap; }
+    td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; white-space: nowrap; }
+
+    .hidden { display: none; }
+
+    #printReceipt {
+      display: none;
+      background: #fff;
+      padding: 24px;
+      font-family: system-ui, sans-serif;
+      color: #0f172a;
+    }
+    @media print {
+      body * { visibility: hidden; }
+      #printReceipt, #printReceipt * { visibility: visible; }
+      #printReceipt { display: block; position: fixed; inset: 0; padding: 20px; }
+    }
+    .receipt-head {
+      border-bottom: 3px solid #1b4332;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+    .receipt-meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 16px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      padding: 10px 14px;
+      border-radius: 6px;
+      margin-bottom: 16px;
+      font-size: 0.86rem;
+    }
+    .receipt-item-box {
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      margin-bottom: 12px;
+      overflow: hidden;
+      page-break-inside: avoid;
+    }
+    .receipt-item-title {
+      background: #e2e8f0;
+      padding: 6px 12px;
+      font-weight: 700;
+      font-size: 0.86rem;
+      color: #1b4332;
+    }
+    .receipt-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    .receipt-table th, .receipt-table td { border: 1px solid #e2e8f0; padding: 6px 10px; text-align: left; }
+    .receipt-table th { background: #f8fafc; color: #334155; width: 22%; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>IT Asset Portal</h1>
+  <span style="font-size:0.82rem;font-family:system-ui;" id="selectedBadge">No user selected</span>
+</header>
+
+<div class="container">
+  <section class="card">
+    <div class="card-header">
+      <h2>Search Official</h2>
+    </div>
+    <div class="card-body">
+      <div id="searchAlert" class="alert"></div>
+      <div class="form-group">
+<label>Search Official Email Only (min 3 chars)</label>
+<input type="text" id="rosterSearch" placeholder="e.g. ravikcon@cag.gov.in" oninput="onSearchInput()" />
+      </div>
+      <div id="searchResults" class="search-results hidden"></div>
+
+      <div class="grid-3" style="margin-top:12px;">
+        <div class="form-group">
+          <label>Selected Official Email <span class="req">*</span></label>
+          <input type="email" id="selectedEmail" readonly />
+        </div>
+        <div class="form-group">
+          <label>Employee ID <span class="req">*</span></label>
+          <input type="text" id="empId" required />
+        </div>
+        <div class="form-group">
+          <label>Office <span class="req">*</span></label>
+          <input list="officeList" id="officeName" required />
+          <datalist id="officeList"></datalist>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <h2>Hardware Inventory Entry</h2>
+      <span style="font-size:0.8rem;font-family:system-ui;font-weight:700;color:#1b4332;" id="draftCountLabel">Items: 0</span>
+    </div>
+    <div class="card-body">
+      <div id="formAlert" class="alert"></div>
+
+      <form id="deviceForm">
+        <div class="grid-3">
+          <div class="form-group">
+            <label>Item Name <span class="req">*</span></label>
+            <select id="itemName" onchange="onItemTypeChange()" required>
+              <option value="">-- Select --</option>
+              <option value="Laptop">Laptop</option>
+              <option value="Desktop">Desktop</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Allocation Mode <span class="req">*</span></label>
+            <select id="allocMode" onchange="onAllocModeChange()">
+              <option value="SELF">Individual (Selected User)</option>
+              <option value="SECTION">Section / Shared Pool</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Section / Wing</label>
+            <input list="sectionList" id="sectionName" placeholder="e.g. Pension, Admn, Accounts" />
+            <datalist id="sectionList"></datalist>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="form-group">
+            <label>Current User Name <span class="req">*</span></label>
+            <input type="text" id="deviceUserName" required />
+          </div>
+          <div class="form-group">
+            <label>Designation <span class="req">*</span></label>
+            <input list="designationList" id="designation" required />
+            <datalist id="designationList"></datalist>
+          </div>
+          <div class="form-group">
+            <label>Unique ID No. (Office) <span class="req">*</span></label>
+            <input type="text" id="uniqueIdOffice" required />
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="form-group">
+            <label>Make <span class="req">*</span></label>
+            <input list="makeList" id="make" onchange="toggleOther('make','makeOther')" oninput="toggleOther('make','makeOther')" required />
+            <datalist id="makeList"></datalist>
+            <input type="text" id="makeOther" class="other-input hidden" placeholder="Specify Make" />
+          </div>
+          <div class="form-group">
+            <label>Model <span class="req">*</span></label>
+            <input type="text" id="model" required />
+          </div>
+          <div class="form-group">
+            <label>Serial Number (Brand) <span class="req">*</span></label>
+            <input type="text" id="serialNo" style="text-transform:uppercase;" required />
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="form-group">
+            <label>Processor <span class="req">*</span></label>
+            <input list="processorList" id="processor" onchange="toggleOther('processor','processorOther')" oninput="toggleOther('processor','processorOther')" required />
+            <datalist id="processorList"></datalist>
+            <input type="text" id="processorOther" class="other-input hidden" placeholder="Specify Processor" />
+          </div>
+          <div class="form-group">
+            <label>RAM <span class="req">*</span></label>
+            <input list="ramList" id="ram" onchange="toggleOther('ram','ramOther')" oninput="toggleOther('ram','ramOther')" required />
+            <datalist id="ramList"></datalist>
+            <input type="text" id="ramOther" class="other-input hidden" placeholder="Specify RAM" />
+          </div>
+          <div class="form-group">
+            <label>HDD / SSD <span class="req">*</span></label>
+            <input list="hddList" id="hdd" onchange="toggleOther('hdd','hddOther')" oninput="toggleOther('hdd','hddOther')" required />
+            <datalist id="hddList"></datalist>
+            <input type="text" id="hddOther" class="other-input hidden" placeholder="Specify HDD / SSD" />
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="form-group hidden" id="osGroup">
+            <label>Operating System (Desktop) <span class="req">*</span></label>
+            <input list="osList" id="osName" onchange="toggleOther('osName','osOther')" oninput="toggleOther('osName','osOther')" />
+            <datalist id="osList"></datalist>
+            <input type="text" id="osOther" class="other-input hidden" placeholder="Specify OS" />
+          </div>
+          <div class="form-group">
+            <label>Date of Issue <span class="req">*</span></label>
+            <input type="date" id="dateOfIssue" required />
+          </div>
+          <div class="form-group">
+            <label>Under Warranty <span class="req">*</span></label>
+            <select id="warranty" required>
+              <option value="">-- Select --</option>
+              <option value="Yes">Yes</option>
+              <option value="No">No</option>
+            </select>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-accent">Add Device</button>
+      </form>
+
+      <div class="draft-wrap hidden" id="draftSection">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th><th>Item</th><th>Mode</th><th>Section</th><th>User</th>
+                <th>Designation</th><th>OS</th><th>Unique ID</th><th>Make &amp; Model</th>
+                <th>Serial No.</th><th>Processor</th><th>RAM</th><th>HDD/SSD</th>
+                <th>Issued</th><th>Warranty</th><th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="draftBody"></tbody>
+          </table>
+        </div>
+        <button type="button" class="btn btn-primary" id="submitBtn" onclick="finalSubmitAndPdf()">
+          Submit to Supabase &amp; Download PDF
+        </button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="printReceipt">
+  <div class="receipt-head">
+    <div>
+      <h2 style="color:#1b4332;margin-bottom:2px;">IT Asset Acknowledgement</h2>
+      <div style="font-size:0.82rem;color:#475569;">Submission Receipt</div>
+    </div>
+    <div style="text-align:right;font-size:0.84rem;">
+      <div><strong>Total Items:</strong> <span id="rTotalCount"></span></div>
+      <div id="rTimestamp" style="color:#475569;"></div>
+    </div>
+  </div>
+  <div class="receipt-meta" id="receiptMeta"></div>
+  <div id="receiptItems"></div>
+</div>
+
+<script>
+  const SUPABASE_URL = "https://YOUR_PROJECT_REF.supabase.co";
+  const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+
+  const OFFICES = [
+    "PAG (A&E), Andhra Pradesh", "PAG (A&E), Assam", "PAG (A&E), Bihar", "PAG (A&E), Chhattisgarh",
+    "PAG (A&E), Gujarat", "PAG (A&E), Gujarat at Ahmedabad (Br)", "PAG (A&E), Haryana", "PAG (A&E), Himachal Pradesh",
+    "PAG (A&E), Jammu and Kashmir & Ladakh", "PAG (A&E), Jammu and Kashmir & Ladakh at Jammu (Br)",
+    "PAG (A&E), Jharkhand", "PAG (A&E), Karnataka", "PAG (A&E), Kerala", "PAG (A&E), Kerala at Kochi (Br)",
+    "PAG (A&E), Kerala at Kottayam (RAP)", "PAG (A&E), Kerala at Kozhikode (RAP)", "PAG (A&E), Kerala at Thrissur (Br)",
+    "PAG (A&E), Manipur", "PAG (A&E), Meghalaya", "PAG (A&E), Nagaland", "PAG (A&E), Odisha",
+    "PAG (A&E), Odisha at Puri (Br)", "PAG (A&E), Punjab", "PAG (A&E), Punjab at UT Chandigarh (Br)",
+    "PAG (A&E), Rajasthan", "PAG (A&E), Sikkim", "PAG (A&E), Tamil Nadu", "PAG (A&E), Telangana",
+    "PAG (A&E), Tripura", "PAG (A&E), Uttarakhand", "PAG (A&E), West Bengal", "PAG (A&E), West Bengal at Kolkata (Br)",
+    "PAG (A&E)-II, Maharashtra", "PAG (A&E-I), Madhya Pradesh", "PAG (A&E-I), Madhya Pradesh at Bhopal (Br)",
+    "PAG (A&E-I), Maharashtra", "PAG (A&E-I), Uttar Pradesh", "PAG (A&E-II), Madhya Pradesh", "PAG (A&E-II), Uttar Pradesh"
+  ];
+  const SECTIONS = ["Pension", "Administration", "Accounts", "Fund", "IT / EDP", "Audit / Inspection", "Establishment", "General"];
+  const DESIGNATIONS = [
+    "Sr. Audit Officer", "Sr. Accounts Officer", "Assistant Audit Officer", "Assistant Accounts Officer",
+    "Supervisor", "Senior Accountant", "Accountant", "Auditor", "Data Entry Operator", "Multi Tasking Staff"
+  ];
+  const OS_LIST = ["Windows 11 Pro", "Windows 11 Enterprise", "Windows 10 Pro", "Windows 10 Enterprise", "Ubuntu / Linux", "Other"];
+  const MAKES = ["HP", "Dell", "Lenovo", "Acer", "Asus", "Apple", "Wipro", "HCL", "Other"];
+  const PROCESSORS = [
+    "Intel Core i3 (6th-14th Gen)", "Intel Core i5 (6th-14th Gen)", "Intel Core i7 (6th-14th Gen)",
+    "Intel Core i9", "Intel Core Ultra 5 / 7 / 9", "Intel Xeon", "Intel Pentium / Celeron",
+    "AMD Ryzen 3 / 5 / 7 / 9", "Apple M1 / M2 / M3 / M4", "Other"
+  ];
+  const RAM_LIST = ["4 GB DDR3", "4 GB DDR4", "8 GB DDR3", "8 GB DDR4", "8 GB DDR5", "16 GB DDR4", "16 GB DDR5", "32 GB DDR4", "32 GB DDR5", "64 GB+", "Other"];
+  const HDD_LIST = ["256 GB SSD", "512 GB NVMe SSD", "1 TB NVMe SSD", "2 TB NVMe SSD", "500 GB HDD", "1 TB HDD", "SSD + HDD Combo", "Other"];
+
+  function populate(id, arr) {
+    document.getElementById(id).innerHTML = arr.map(x => `<option value="${escapeHtml(x)}">`).join("");
+  }
+  populate("officeList", OFFICES);
+  populate("sectionList", SECTIONS);
+  populate("designationList", DESIGNATIONS);
+  populate("osList", OS_LIST);
+  populate("makeList", MAKES);
+  populate("processorList", PROCESSORS);
+  populate("ramList", RAM_LIST);
+  populate("hddList", HDD_LIST);
+
+  function escapeHtml(val) {
+    return String(val ?? "").replace(/[&<>"']/g, (ch) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[ch]));
+  }
+
+  function showAlert(id, msg, type) {
+    const el = document.getElementById(id);
+    el.textContent = msg;
+    el.className = "alert " + type;
+  }
+
+  let selectedUser = null;
+  let draftItems = [];
+  let searchTimer = null;
+
+  function onSearchInput() {
+    clearTimeout(searchTimer);
+    const q = document.getElementById("rosterSearch").value.trim();
+    const box = document.getElementById("searchResults");
+    if (q.length < 3) {
+      box.classList.add("hidden");
+      box.innerHTML = "";
+      return;
+    }
+    searchTimer = setTimeout(() => searchRoster(q), 250);
+  }
+
+  async function searchRoster(q) {
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/search_roster_users`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": SUPABASE_ANON_KEY,
+          "Authorization": `Bearer ${SUPABASE_ANON_KEY}`
+        },
+        body: JSON.stringify({ p_query: q })
+      });
+      if (!res.ok) throw new Error("Search failed");
+      const rows = await res.json();
+      const box = document.getElementById("searchResults");
+      if (!rows.length) {
+        box.innerHTML = `<div class="search-row">No matching email found.</div>`;
+        box.classList.remove("hidden");
+        return;
+      }
+      box.innerHTML = rows.map((r, idx) => `
+        <div class="search-row" onclick="selectRosterRow(${idx})">
+          <div><strong>${escapeHtml(r.full_name)}</strong> (${escapeHtml(r.email)})</div>
+          <div>${escapeHtml(r.emp_id)} · ${escapeHtml(r.office)}</div>
+        </div>
+      `).join("");
+      box.dataset.rows = JSON.stringify(rows);
+      box.classList.remove("hidden");
+    } catch {
+      showAlert("searchAlert", "Unable to search roster right now.", "error");
+    }
+  }
+
+  function selectRosterRow(idx) {
+    const rows = JSON.parse(document.getElementById("searchResults").dataset.rows || "[]");
+    const r = rows[idx];
+    if (!r) return;
+    selectedUser = r;
+    document.getElementById("selectedEmail").value = r.email;
+    document.getElementById("empId").value = r.emp_id;
+    document.getElementById("officeName").value = r.office;
+    document.getElementById("selectedBadge").textContent = r.email;
+    document.getElementById("searchResults").classList.add("hidden");
+    if (r.section) document.getElementById("sectionName").value = r.section;
+    onAllocModeChange();
+  }
+
+  function toggleOther(selectId, otherId) {
+    const val = document.getElementById(selectId).value.trim().toLowerCase();
+    const otherEl = document.getElementById(otherId);
+    const isOther = val === "other";
+    otherEl.classList.toggle("hidden", !isOther);
+    otherEl.required = isOther;
+    if (!isOther) otherEl.value = "";
+  }
+
+  function resolveValue(selectId, otherId) {
+    const val = document.getElementById(selectId).value.trim();
+    return val.toLowerCase() === "other" ? document.getElementById(otherId).value.trim() : val;
+  }
+
+  function onItemTypeChange() {
+    const item = document.getElementById("itemName").value;
+    const osGroup = document.getElementById("osGroup");
+    const osInput = document.getElementById("osName");
+    if (item === "Desktop") {
+      osGroup.classList.remove("hidden");
+      osInput.required = true;
+      document.getElementById("allocMode").value = "SECTION";
+    } else {
+      osGroup.classList.add("hidden");
+      osInput.required = false;
+      osInput.value = "";
+      document.getElementById("osOther").value = "";
+      document.getElementById("osOther").classList.add("hidden");
+      if (item === "Laptop") document.getElementById("allocMode").value = "SELF";
+    }
+    onAllocModeChange();
+  }
+
+  function onAllocModeChange() {
+    const mode = document.getElementById("allocMode").value;
+    if (mode === "SELF" && selectedUser) {
+      document.getElementById("deviceUserName").value = selectedUser.full_name;
+      document.getElementById("designation").value = selectedUser.designation;
+    }
+  }
+
+  document.getElementById("deviceForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const email = document.getElementById("selectedEmail").value.trim().toLowerCase();
+    if (!email.endsWith("@cag.gov.in")) {
+      showAlert("formAlert", "Please search and select a valid @cag.gov.in user first.", "error");
+      return;
+    }
+
+    const itemName = document.getElementById("itemName").value;
+    const allocMode = document.getElementById("allocMode").value;
+    const section = document.getElementById("sectionName").value.trim();
+    const make = resolveValue("make", "makeOther");
+    const processor = resolveValue("processor", "processorOther");
+    const ram = resolveValue("ram", "ramOther");
+    const hdd = resolveValue("hdd", "hddOther");
+    const osName = itemName === "Desktop" ? resolveValue("osName", "osOther") : "N/A";
+    const serialNo = document.getElementById("serialNo").value.trim().toUpperCase();
+
+    if (!make || !processor || !ram || !hdd || (itemName === "Desktop" && !osName)) {
+      showAlert("formAlert", "Please fill custom values for any 'Other' field.", "error");
+      return;
+    }
+    if (draftItems.some(r => r.serialNo === serialNo)) {
+      showAlert("formAlert", "Duplicate serial number in current draft.", "error");
+      return;
+    }
+
+    draftItems.push({
+      itemName, allocMode, section: section || "-",
+      deviceUserName: document.getElementById("deviceUserName").value.trim(),
+      designation: document.getElementById("designation").value.trim(),
+      osName,
+      uniqueIdOffice: document.getElementById("uniqueIdOffice").value.trim(),
+      make, model: document.getElementById("model").value.trim(), serialNo,
+      processor, ram, hdd,
+      dateOfIssue: document.getElementById("dateOfIssue").value,
+      warranty: document.getElementById("warranty").value
+    });
+
+    document.getElementById("formAlert").className = "alert";
+    const keepSection = document.getElementById("sectionName").value;
+    document.getElementById("deviceForm").reset();
+    document.getElementById("itemName").value = itemName;
+    document.getElementById("allocMode").value = allocMode;
+    document.getElementById("sectionName").value = keepSection;
+    ["makeOther", "processorOther", "ramOther", "hddOther", "osOther"].forEach(id => {
+      const el = document.getElementById(id);
+      el.value = ""; el.classList.add("hidden"); el.required = false;
+    });
+    onItemTypeChange();
+    renderDraft();
+  });
+
+  function removeDraft(idx) {
+    draftItems.splice(idx, 1);
+    renderDraft();
+  }
+
+  function renderDraft() {
+    document.getElementById("draftCountLabel").textContent = "Items: " + draftItems.length;
+    const section = document.getElementById("draftSection");
+    if (!draftItems.length) {
+      section.classList.add("hidden");
+      return;
+    }
+    section.classList.remove("hidden");
+    document.getElementById("draftBody").innerHTML = draftItems.map((d, i) => `
+      <tr>
+        <td>${i + 1}</td>
+        <td><strong>${escapeHtml(d.itemName)}</strong></td>
+        <td>${escapeHtml(d.allocMode)}</td>
+        <td>${escapeHtml(d.section)}</td>
+        <td>${escapeHtml(d.deviceUserName)}</td>
+        <td>${escapeHtml(d.designation)}</td>
+        <td>${escapeHtml(d.osName)}</td>
+        <td>${escapeHtml(d.uniqueIdOffice)}</td>
+        <td>${escapeHtml(d.make)} ${escapeHtml(d.model)}</td>
+        <td><strong>${escapeHtml(d.serialNo)}</strong></td>
+        <td>${escapeHtml(d.processor)}</td>
+        <td>${escapeHtml(d.ram)}</td>
+        <td>${escapeHtml(d.hdd)}</td>
+        <td>${escapeHtml(d.dateOfIssue)}</td>
+        <td>${escapeHtml(d.warranty)}</td>
+        <td><button type="button" class="btn-remove" onclick="removeDraft(${i})">Remove</button></td>
+      </tr>
+    `).join("");
+  }
+
+  async function finalSubmitAndPdf() {
+    const email = document.getElementById("selectedEmail").value.trim().toLowerCase();
+    const empId = document.getElementById("empId").value.trim();
+    const office = document.getElementById("officeName").value.trim();
+    if (!email || !empId || !office || !draftItems.length) {
+      showAlert("formAlert", "Select a user and add at least one device.", "error");
+      return;
+    }
+
+    const btn = document.getElementById("submitBtn");
+    btn.disabled = true;
+
+    try {
+      const payloadItems = draftItems.map(d => ({ ...d, empId, office }));
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/submit_assets_batch`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": SUPABASE_ANON_KEY,
+          "Authorization": `Bearer ${SUPABASE_ANON_KEY}`
+        },
+        body: JSON.stringify({ p_email: email, p_items: payloadItems })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.ok) {
+        const msg = String(data?.message || "");
+        if (msg.includes("duplicate key") || msg.includes("serial_number")) {
+          throw new Error("Duplicate serial number already exists in database.");
+        }
+        if (msg.includes("USER_NOT_FOUND")) {
+          throw new Error("Selected user not found in roster.");
+        }
+        throw new Error("Submission failed. Check entries and retry.");
+      }
+
+      const inserted = data.items || [];
+      document.getElementById("rTotalCount").textContent = inserted.length;
+      document.getElementById("rTimestamp").textContent = new Date().toLocaleString();
+      document.getElementById("receiptMeta").innerHTML = `
+        <div><strong>Official Email:</strong> ${escapeHtml(email)}</div>
+        <div><strong>Employee ID:</strong> ${escapeHtml(empId)}</div>
+        <div><strong>Office:</strong> ${escapeHtml(office)}</div>
+        <div><strong>Total Devices:</strong> ${inserted.length}</div>
+      `;
+      document.getElementById("receiptItems").innerHTML = draftItems.map((r, i) => `
+        <div class="receipt-item-box">
+          <div class="receipt-item-title">Item ${i + 1}: ${escapeHtml(r.itemName)} (${escapeHtml(r.allocMode)}) | ID: ${escapeHtml(inserted[i]?.auto_id || "-")}</div>
+          <table class="receipt-table">
+            <tr><th>Current User</th><td>${escapeHtml(r.deviceUserName)}</td><th>Designation</th><td>${escapeHtml(r.designation)}</td></tr>
+            <tr><th>Section</th><td>${escapeHtml(r.section)}</td><th>Operating System</th><td>${escapeHtml(r.osName)}</td></tr>
+            <tr><th>Unique ID (Office)</th><td>${escapeHtml(r.uniqueIdOffice)}</td><th>Serial Number</th><td><strong>${escapeHtml(r.serialNo)}</strong></td></tr>
+            <tr><th>Make &amp; Model</th><td>${escapeHtml(r.make)} ${escapeHtml(r.model)}</td><th>Processor</th><td>${escapeHtml(r.processor)}</td></tr>
+            <tr><th>RAM</th><td>${escapeHtml(r.ram)}</td><th>HDD / SSD</th><td>${escapeHtml(r.hdd)}</td></tr>
+            <tr><th>Date of Issue</th><td>${escapeHtml(r.dateOfIssue)}</td><th>Under Warranty</th><td>${escapeHtml(r.warranty)}</td></tr>
+          </table>
+        </div>
+      `).join("");
+
+      showAlert("formAlert", `Saved ${inserted.length} item(s) to Supabase.`, "success");
+      const prevTitle = document.title;
+      document.title = `IT_Assets_${empId}`;
+      window.print();
+      document.title = prevTitle;
+
+      draftItems = [];
+      renderDraft();
+    } catch (err) {
+      showAlert("formAlert", err.message || "Submission failed.", "error");
+    } finally {
+      btn.disabled = false;
+    }
+  }
+</script>
+</body>
+</html>
