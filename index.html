@@ -71,6 +71,28 @@
       .grid-2, .grid-3 { grid-template-columns: 1fr; }
     }
 
+    .search-mode-bar {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+      font-family: system-ui, sans-serif;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .search-mode-bar label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin: 0;
+      cursor: pointer;
+    }
+    .search-mode-bar input[type="radio"] {
+      width: auto;
+      accent-color: var(--primary);
+    }
+
     .form-group { margin-bottom: 12px; }
     label {
       display: block;
@@ -95,7 +117,7 @@
       border-color: var(--accent);
       box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.15);
     }
-    input[readonly] {
+    input[readonly], input.locked-field {
       background: #e2e8f0;
       color: #334155;
       font-weight: 700;
@@ -120,6 +142,7 @@
       display: flex;
       justify-content: space-between;
       gap: 10px;
+      flex-wrap: wrap;
     }
     .search-row:hover { background: #eff6ff; }
     .search-row:last-child { border-bottom: none; }
@@ -234,28 +257,40 @@
 <div class="container">
   <section class="card">
     <div class="card-header">
-      <h2>Search Official</h2>
+      <h2>Search Official (Database Lookup)</h2>
     </div>
     <div class="card-body">
       <div id="searchAlert" class="alert"></div>
+
+      <div class="search-mode-bar">
+        <label>
+          <input type="radio" name="searchMode" value="emp_id" checked onchange="onSearchModeChange()" />
+          Search by Emp_ID
+        </label>
+        <label>
+          <input type="radio" name="searchMode" value="email" onchange="onSearchModeChange()" />
+          Search by Emp_Mail
+        </label>
+      </div>
+
       <div class="form-group">
-<label>Search Official Email Only (min 3 chars)</label>
-<input type="text" id="rosterSearch" placeholder="e.g. ravikcon@cag.gov.in" oninput="onSearchInput()" />
+        <label id="searchLabel">Search Emp_ID (min 2 chars)</label>
+        <input type="text" id="rosterSearch" placeholder="e.g. 380627" oninput="onSearchInput()" />
       </div>
       <div id="searchResults" class="search-results hidden"></div>
 
       <div class="grid-3" style="margin-top:12px;">
         <div class="form-group">
-          <label>Selected Official Email <span class="req">*</span></label>
-          <input type="email" id="selectedEmail" readonly />
+          <label>Emp_ID <span class="req">*</span></label>
+          <input type="text" id="empId" class="locked-field" readonly required />
         </div>
         <div class="form-group">
-          <label>Employee ID <span class="req">*</span></label>
-          <input type="text" id="empId" required />
+          <label>Emp_Mail</label>
+          <input type="email" id="selectedEmail" class="locked-field" readonly />
         </div>
         <div class="form-group">
-          <label>Office <span class="req">*</span></label>
-          <input list="officeList" id="officeName" required />
+          <label>Emp_Location (Office) <span class="req">*</span></label>
+          <input list="officeList" id="officeName" class="locked-field" readonly required />
           <datalist id="officeList"></datalist>
         </div>
       </div>
@@ -288,24 +323,24 @@
             </select>
           </div>
           <div class="form-group">
-            <label>Section / Wing</label>
-            <input list="sectionList" id="sectionName" placeholder="e.g. Pension, Admn, Accounts" />
+            <label>Emp_Department / Section (Editable)</label>
+            <input list="sectionList" id="sectionName" placeholder="Select or type section" />
             <datalist id="sectionList"></datalist>
           </div>
         </div>
 
         <div class="grid-3">
           <div class="form-group">
-            <label>Current User Name <span class="req">*</span></label>
-            <input type="text" id="deviceUserName" required />
+            <label>Employee_Name <span class="req">*</span></label>
+            <input type="text" id="deviceUserName" class="locked-field" readonly required />
           </div>
           <div class="form-group">
-            <label>Designation <span class="req">*</span></label>
-            <input list="designationList" id="designation" required />
+            <label>Emp_Designation <span class="req">*</span></label>
+            <input list="designationList" id="designation" class="locked-field" readonly required />
             <datalist id="designationList"></datalist>
           </div>
           <div class="form-group">
-            <label>Unique ID No. (Office) <span class="req">*</span></label>
+            <label>Hardware Unique ID No. (Office) <span class="req">*</span></label>
             <input type="text" id="uniqueIdOffice" required />
           </div>
         </div>
@@ -377,8 +412,8 @@
           <table>
             <thead>
               <tr>
-                <th>#</th><th>Item</th><th>Mode</th><th>Section</th><th>User</th>
-                <th>Designation</th><th>OS</th><th>Unique ID</th><th>Make &amp; Model</th>
+                <th>#</th><th>Item</th><th>Mode</th><th>Emp_Department</th><th>Employee_Name</th>
+                <th>Emp_Designation</th><th>OS</th><th>Unique ID</th><th>Make &amp; Model</th>
                 <th>Serial No.</th><th>Processor</th><th>RAM</th><th>HDD/SSD</th>
                 <th>Issued</th><th>Warranty</th><th>Action</th>
               </tr>
@@ -410,27 +445,9 @@
 </div>
 
 <script>
-  const SUPABASE_URL = "https://YOUR_PROJECT_REF.supabase.co";
-  const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+  const SUPABASE_URL = "https://vkijaumdhxhbtmubliaj.supabase.co";
+  const SUPABASE_ANON_KEY = "sb_publishable_3YPMUovnzPqVcelG7Bu--g_uV36R2U7";
 
-  const OFFICES = [
-    "PAG (A&E), Andhra Pradesh", "PAG (A&E), Assam", "PAG (A&E), Bihar", "PAG (A&E), Chhattisgarh",
-    "PAG (A&E), Gujarat", "PAG (A&E), Gujarat at Ahmedabad (Br)", "PAG (A&E), Haryana", "PAG (A&E), Himachal Pradesh",
-    "PAG (A&E), Jammu and Kashmir & Ladakh", "PAG (A&E), Jammu and Kashmir & Ladakh at Jammu (Br)",
-    "PAG (A&E), Jharkhand", "PAG (A&E), Karnataka", "PAG (A&E), Kerala", "PAG (A&E), Kerala at Kochi (Br)",
-    "PAG (A&E), Kerala at Kottayam (RAP)", "PAG (A&E), Kerala at Kozhikode (RAP)", "PAG (A&E), Kerala at Thrissur (Br)",
-    "PAG (A&E), Manipur", "PAG (A&E), Meghalaya", "PAG (A&E), Nagaland", "PAG (A&E), Odisha",
-    "PAG (A&E), Odisha at Puri (Br)", "PAG (A&E), Punjab", "PAG (A&E), Punjab at UT Chandigarh (Br)",
-    "PAG (A&E), Rajasthan", "PAG (A&E), Sikkim", "PAG (A&E), Tamil Nadu", "PAG (A&E), Telangana",
-    "PAG (A&E), Tripura", "PAG (A&E), Uttarakhand", "PAG (A&E), West Bengal", "PAG (A&E), West Bengal at Kolkata (Br)",
-    "PAG (A&E)-II, Maharashtra", "PAG (A&E-I), Madhya Pradesh", "PAG (A&E-I), Madhya Pradesh at Bhopal (Br)",
-    "PAG (A&E-I), Maharashtra", "PAG (A&E-I), Uttar Pradesh", "PAG (A&E-II), Madhya Pradesh", "PAG (A&E-II), Uttar Pradesh"
-  ];
-  const SECTIONS = ["Pension", "Administration", "Accounts", "Fund", "IT / EDP", "Audit / Inspection", "Establishment", "General"];
-  const DESIGNATIONS = [
-    "Sr. Audit Officer", "Sr. Accounts Officer", "Assistant Audit Officer", "Assistant Accounts Officer",
-    "Supervisor", "Senior Accountant", "Accountant", "Auditor", "Data Entry Operator", "Multi Tasking Staff"
-  ];
   const OS_LIST = ["Windows 11 Pro", "Windows 11 Enterprise", "Windows 10 Pro", "Windows 10 Enterprise", "Ubuntu / Linux", "Other"];
   const MAKES = ["HP", "Dell", "Lenovo", "Acer", "Asus", "Apple", "Wipro", "HCL", "Other"];
   const PROCESSORS = [
@@ -442,11 +459,8 @@
   const HDD_LIST = ["256 GB SSD", "512 GB NVMe SSD", "1 TB NVMe SSD", "2 TB NVMe SSD", "500 GB HDD", "1 TB HDD", "SSD + HDD Combo", "Other"];
 
   function populate(id, arr) {
-    document.getElementById(id).innerHTML = arr.map(x => `<option value="${escapeHtml(x)}">`).join("");
+    document.getElementById(id).innerHTML = (arr || []).map(x => `<option value="${escapeHtml(x)}">`).join("");
   }
-  populate("officeList", OFFICES);
-  populate("sectionList", SECTIONS);
-  populate("designationList", DESIGNATIONS);
   populate("osList", OS_LIST);
   populate("makeList", MAKES);
   populate("processorList", PROCESSORS);
@@ -469,11 +483,53 @@
   let draftItems = [];
   let searchTimer = null;
 
+  function getSearchMode() {
+    return document.querySelector('input[name="searchMode"]:checked')?.value || "emp_id";
+  }
+
+  function onSearchModeChange() {
+    const mode = getSearchMode();
+    const label = document.getElementById("searchLabel");
+    const input = document.getElementById("rosterSearch");
+    const results = document.getElementById("searchResults");
+
+    results.classList.add("hidden");
+    results.innerHTML = "";
+    input.value = "";
+    document.getElementById("searchAlert").className = "alert";
+
+    if (mode === "emp_id") {
+      label.textContent = "Search Emp_ID (min 2 chars)";
+      input.placeholder = "e.g. 380627";
+    } else {
+      label.textContent = "Search Emp_Mail (min 3 chars)";
+      input.placeholder = "e.g. gowthama.tmn.ae@cag.gov.in";
+    }
+    input.focus();
+  }
+
+  function setLocked(id, locked) {
+    const el = document.getElementById(id);
+    el.readOnly = locked;
+    el.classList.toggle("locked-field", locked);
+  }
+
+  function lockIdentityFields() {
+    setLocked("empId", true);
+    setLocked("selectedEmail", true);
+    setLocked("officeName", true);
+    setLocked("deviceUserName", true);
+    setLocked("designation", true);
+    setLocked("sectionName", false);
+  }
+
   function onSearchInput() {
     clearTimeout(searchTimer);
+    const mode = getSearchMode();
+    const minLen = mode === "emp_id" ? 2 : 3;
     const q = document.getElementById("rosterSearch").value.trim();
     const box = document.getElementById("searchResults");
-    if (q.length < 3) {
+    if (q.length < minLen) {
       box.classList.add("hidden");
       box.innerHTML = "";
       return;
@@ -490,22 +546,29 @@
           "apikey": SUPABASE_ANON_KEY,
           "Authorization": `Bearer ${SUPABASE_ANON_KEY}`
         },
-        body: JSON.stringify({ p_query: q })
+        body: JSON.stringify({ p_query: q.toLowerCase() })
       });
       if (!res.ok) throw new Error("Search failed");
       const rows = await res.json();
       const box = document.getElementById("searchResults");
       if (!rows.length) {
-        box.innerHTML = `<div class="search-row">No matching email found.</div>`;
+        box.innerHTML = `<div class="search-row">No matching record found in database.</div>`;
         box.classList.remove("hidden");
         return;
       }
-      box.innerHTML = rows.map((r, idx) => `
-        <div class="search-row" onclick="selectRosterRow(${idx})">
-          <div><strong>${escapeHtml(r.full_name)}</strong> (${escapeHtml(r.email)})</div>
-          <div>${escapeHtml(r.emp_id)} · ${escapeHtml(r.office)}</div>
-        </div>
-      `).join("");
+      box.innerHTML = rows.map((r, idx) => {
+        const empId = r.Emp_ID ?? r.emp_id ?? "";
+        const name = r.Employee_Name ?? r.full_name ?? "";
+        const mail = r.Emp_Mail ?? r.email ?? "";
+        const loc = r.Emp_Location ?? r.office ?? "";
+        const dept = r.Emp_Department ?? r.section ?? "";
+        return `
+          <div class="search-row" onclick="selectRosterRow(${idx})">
+            <div><strong>${escapeHtml(empId)}</strong>${mail ? " · " + escapeHtml(mail) : ""} — ${escapeHtml(name)}</div>
+            <div>${escapeHtml(loc)}${dept ? " · " + escapeHtml(dept) : ""}</div>
+          </div>
+        `;
+      }).join("");
       box.dataset.rows = JSON.stringify(rows);
       box.classList.remove("hidden");
     } catch {
@@ -517,13 +580,26 @@
     const rows = JSON.parse(document.getElementById("searchResults").dataset.rows || "[]");
     const r = rows[idx];
     if (!r) return;
-    selectedUser = r;
-    document.getElementById("selectedEmail").value = r.email;
-    document.getElementById("empId").value = r.emp_id;
-    document.getElementById("officeName").value = r.office;
-    document.getElementById("selectedBadge").textContent = r.email;
+
+    const normalized = {
+      Emp_ID: r.Emp_ID ?? r.emp_id ?? "",
+      Employee_Name: r.Employee_Name ?? r.full_name ?? "",
+      Emp_Mail: r.Emp_Mail ?? r.email ?? "",
+      Emp_Designation: r.Emp_Designation ?? r.designation ?? "",
+      Emp_Location: r.Emp_Location ?? r.office ?? "",
+      Emp_Department: r.Emp_Department ?? r.section ?? ""
+    };
+
+    selectedUser = normalized;
+    document.getElementById("empId").value = normalized.Emp_ID;
+    document.getElementById("selectedEmail").value = normalized.Emp_Mail;
+    document.getElementById("officeName").value = normalized.Emp_Location;
+    document.getElementById("sectionName").value = normalized.Emp_Department;
+    document.getElementById("deviceUserName").value = normalized.Employee_Name;
+    document.getElementById("designation").value = normalized.Emp_Designation;
+    document.getElementById("selectedBadge").textContent = `${normalized.Emp_ID}${normalized.Emp_Mail ? " · " + normalized.Emp_Mail : ""}`;
     document.getElementById("searchResults").classList.add("hidden");
-    if (r.section) document.getElementById("sectionName").value = r.section;
+    lockIdentityFields();
     onAllocModeChange();
   }
 
@@ -561,18 +637,24 @@
   }
 
   function onAllocModeChange() {
-    const mode = document.getElementById("allocMode").value;
-    if (mode === "SELF" && selectedUser) {
-      document.getElementById("deviceUserName").value = selectedUser.full_name;
-      document.getElementById("designation").value = selectedUser.designation;
+    lockIdentityFields();
+    if (selectedUser) {
+      document.getElementById("empId").value = selectedUser.Emp_ID;
+      document.getElementById("selectedEmail").value = selectedUser.Emp_Mail;
+      document.getElementById("officeName").value = selectedUser.Emp_Location;
+      document.getElementById("deviceUserName").value = selectedUser.Employee_Name;
+      document.getElementById("designation").value = selectedUser.Emp_Designation;
+      if (!document.getElementById("sectionName").value.trim()) {
+        document.getElementById("sectionName").value = selectedUser.Emp_Department;
+      }
     }
   }
 
   document.getElementById("deviceForm").addEventListener("submit", (e) => {
     e.preventDefault();
-    const email = document.getElementById("selectedEmail").value.trim().toLowerCase();
-    if (!email.endsWith("@cag.gov.in")) {
-      showAlert("formAlert", "Please search and select a valid @cag.gov.in user first.", "error");
+    const empId = document.getElementById("empId").value.trim();
+    if (!empId) {
+      showAlert("formAlert", "Please search and select a valid official from database first.", "error");
       return;
     }
 
@@ -657,10 +739,10 @@
   }
 
   async function finalSubmitAndPdf() {
-    const email = document.getElementById("selectedEmail").value.trim().toLowerCase();
-    const empId = document.getElementById("empId").value.trim();
-    const office = document.getElementById("officeName").value.trim();
-    if (!email || !empId || !office || !draftItems.length) {
+    const empId = selectedUser?.Emp_ID || document.getElementById("empId").value.trim();
+    const email = selectedUser?.Emp_Mail || document.getElementById("selectedEmail").value.trim().toLowerCase();
+    const office = selectedUser?.Emp_Location || document.getElementById("officeName").value.trim();
+    if (!empId || !office || !draftItems.length) {
       showAlert("formAlert", "Select a user and add at least one device.", "error");
       return;
     }
@@ -677,7 +759,7 @@
           "apikey": SUPABASE_ANON_KEY,
           "Authorization": `Bearer ${SUPABASE_ANON_KEY}`
         },
-        body: JSON.stringify({ p_email: email, p_items: payloadItems })
+        body: JSON.stringify({ p_emp_id: empId, p_items: payloadItems })
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data?.ok) {
@@ -695,17 +777,19 @@
       document.getElementById("rTotalCount").textContent = inserted.length;
       document.getElementById("rTimestamp").textContent = new Date().toLocaleString();
       document.getElementById("receiptMeta").innerHTML = `
-        <div><strong>Official Email:</strong> ${escapeHtml(email)}</div>
-        <div><strong>Employee ID:</strong> ${escapeHtml(empId)}</div>
-        <div><strong>Office:</strong> ${escapeHtml(office)}</div>
-        <div><strong>Total Devices:</strong> ${inserted.length}</div>
+        <div><strong>Emp_ID:</strong> ${escapeHtml(empId)}</div>
+        <div><strong>Employee_Name:</strong> ${escapeHtml(selectedUser?.Employee_Name || "-")}</div>
+        <div><strong>Emp_Mail:</strong> ${escapeHtml(email || "-")}</div>
+        <div><strong>Emp_Location:</strong> ${escapeHtml(office)}</div>
+        <div><strong>Emp_Designation:</strong> ${escapeHtml(selectedUser?.Emp_Designation || "-")}</div>
+        <div><strong>Emp_Department:</strong> ${escapeHtml(draftItems[0]?.section || selectedUser?.Emp_Department || "-")}</div>
       `;
       document.getElementById("receiptItems").innerHTML = draftItems.map((r, i) => `
         <div class="receipt-item-box">
           <div class="receipt-item-title">Item ${i + 1}: ${escapeHtml(r.itemName)} (${escapeHtml(r.allocMode)}) | ID: ${escapeHtml(inserted[i]?.auto_id || "-")}</div>
           <table class="receipt-table">
-            <tr><th>Current User</th><td>${escapeHtml(r.deviceUserName)}</td><th>Designation</th><td>${escapeHtml(r.designation)}</td></tr>
-            <tr><th>Section</th><td>${escapeHtml(r.section)}</td><th>Operating System</th><td>${escapeHtml(r.osName)}</td></tr>
+            <tr><th>Employee_Name</th><td>${escapeHtml(r.deviceUserName)}</td><th>Emp_Designation</th><td>${escapeHtml(r.designation)}</td></tr>
+            <tr><th>Emp_Department</th><td>${escapeHtml(r.section)}</td><th>Operating System</th><td>${escapeHtml(r.osName)}</td></tr>
             <tr><th>Unique ID (Office)</th><td>${escapeHtml(r.uniqueIdOffice)}</td><th>Serial Number</th><td><strong>${escapeHtml(r.serialNo)}</strong></td></tr>
             <tr><th>Make &amp; Model</th><td>${escapeHtml(r.make)} ${escapeHtml(r.model)}</td><th>Processor</th><td>${escapeHtml(r.processor)}</td></tr>
             <tr><th>RAM</th><td>${escapeHtml(r.ram)}</td><th>HDD / SSD</th><td>${escapeHtml(r.hdd)}</td></tr>
@@ -728,6 +812,31 @@
       btn.disabled = false;
     }
   }
+
+  async function loadRosterOptions() {
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_roster_options`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": SUPABASE_ANON_KEY,
+          "Authorization": `Bearer ${SUPABASE_ANON_KEY}`
+        },
+        body: JSON.stringify({})
+      });
+      if (!res.ok) return;
+      const opts = await res.json();
+      populate("officeList", opts.offices || []);
+      populate("sectionList", opts.sections || []);
+      populate("designationList", opts.designations || []);
+    } catch (e) {
+      console.warn("Could not load roster dropdown options:", e);
+    }
+  }
+
+  lockIdentityFields();
+  onAllocModeChange();
+  loadRosterOptions();
 </script>
 </body>
 </html>
