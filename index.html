@@ -124,6 +124,18 @@
       cursor: not-allowed;
     }
     .other-input { margin-top: 6px; }
+    .custom-spec-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .hint {
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-family: system-ui, sans-serif;
+      margin-top: 3px;
+    }
 
     .search-results {
       border: 1px solid var(--border);
@@ -264,8 +276,8 @@
 
       <div class="search-mode-bar">
         <label>
-          <input type="radio" name="searchMode" value="emp_id" checked onchange="onSearchModeChange()" />
-          Search by Emp_ID
+          <input type="radio" name="searchMode" value="aebas_id" checked onchange="onSearchModeChange()" />
+          Search by AEBAS Attendance ID
         </label>
         <label>
           <input type="radio" name="searchMode" value="email" onchange="onSearchModeChange()" />
@@ -274,14 +286,14 @@
       </div>
 
       <div class="form-group">
-        <label id="searchLabel">Search Emp_ID (min 2 chars)</label>
+        <label id="searchLabel">Search AEBAS Attendance ID (min 2 chars)</label>
         <input type="text" id="rosterSearch" placeholder="e.g. 380627" oninput="onSearchInput()" />
       </div>
       <div id="searchResults" class="search-results hidden"></div>
 
       <div class="grid-3" style="margin-top:12px;">
         <div class="form-group">
-          <label>Emp_ID <span class="req">*</span></label>
+          <label>AEBAS Attendance ID <span class="req">*</span></label>
           <input type="text" id="empId" class="locked-field" readonly required />
         </div>
         <div class="form-group">
@@ -371,24 +383,53 @@
           </div>
           <div class="form-group">
             <label>RAM <span class="req">*</span></label>
-            <input list="ramList" id="ram" onchange="toggleOther('ram','ramOther')" oninput="toggleOther('ram','ramOther')" required />
+            <input list="ramList" id="ram" onchange="toggleRamOther()" oninput="toggleRamOther()" required />
             <datalist id="ramList"></datalist>
-            <input type="text" id="ramOther" class="other-input hidden" placeholder="Specify RAM" />
+            <div id="ramOtherWrap" class="custom-spec-row hidden">
+              <div>
+                <input type="text" id="ramOther" inputmode="numeric" maxlength="2" placeholder="1-2 digit (e.g. 8, 16)" />
+                <div class="hint">1 or 2 digit only</div>
+              </div>
+              <div>
+                <select id="ramDdrType">
+                  <option value="">-- DDR Type --</option>
+                  <option value="DDR2">DDR2</option>
+                  <option value="DDR3">DDR3</option>
+                  <option value="DDR4">DDR4</option>
+                  <option value="DDR5">DDR5</option>
+                </select>
+                <div class="hint">Required for Other</div>
+              </div>
+            </div>
           </div>
           <div class="form-group">
             <label>HDD / SSD <span class="req">*</span></label>
-            <input list="hddList" id="hdd" onchange="toggleOther('hdd','hddOther')" oninput="toggleOther('hdd','hddOther')" required />
+            <input list="hddList" id="hdd" onchange="toggleHddOther()" oninput="toggleHddOther()" required />
             <datalist id="hddList"></datalist>
-            <input type="text" id="hddOther" class="other-input hidden" placeholder="Specify HDD / SSD" />
+            <div id="hddOtherWrap" class="custom-spec-row hidden">
+              <div>
+                <input type="text" id="hddOther" inputmode="numeric" maxlength="2" placeholder="1-2 digit (e.g. 1, 2, 16)" />
+                <div class="hint">1 or 2 digit only</div>
+              </div>
+              <div>
+                <select id="hddType">
+                  <option value="">-- HDD / SSD --</option>
+                  <option value="HDD">HDD</option>
+                  <option value="SSD">SSD</option>
+                  <option value="NVMe SSD">NVMe SSD</option>
+                </select>
+                <div class="hint">Required for Other</div>
+              </div>
+            </div>
           </div>
         </div>
 
         <div class="grid-3">
-          <div class="form-group hidden" id="osGroup">
-            <label>Operating System (Desktop) <span class="req">*</span></label>
-            <input list="osList" id="osName" onchange="toggleOther('osName','osOther')" oninput="toggleOther('osName','osOther')" />
-            <datalist id="osList"></datalist>
-            <input type="text" id="osOther" class="other-input hidden" placeholder="Specify OS" />
+          <div class="form-group" id="osGroup">
+            <label>Operating System (Laptop / Desktop) <span class="req">*</span></label>
+            <select id="osName" required>
+              <option value="">-- Select OS --</option>
+            </select>
           </div>
           <div class="form-group">
             <label>Date of Issue <span class="req">*</span></label>
@@ -448,7 +489,7 @@
   const SUPABASE_URL = "https://vkijaumdhxhbtmubliaj.supabase.co";
   const SUPABASE_ANON_KEY = "sb_publishable_3YPMUovnzPqVcelG7Bu--g_uV36R2U7";
 
-  const OS_LIST = ["Windows 11 Pro", "Windows 11 Enterprise", "Windows 10 Pro", "Windows 10 Enterprise", "Ubuntu / Linux", "Other"];
+  const OS_LIST = ["Windows 11 Pro", "Windows 11 Enterprise", "Windows 10 Pro", "Windows 10 Enterprise", "Ubuntu / Linux"];
   const MAKES = ["HP", "Dell", "Lenovo", "Acer", "Asus", "Apple", "Wipro", "HCL", "Other"];
   const PROCESSORS = [
     "Intel Core i3 (6th-14th Gen)", "Intel Core i5 (6th-14th Gen)", "Intel Core i7 (6th-14th Gen)",
@@ -461,7 +502,13 @@
   function populate(id, arr) {
     document.getElementById(id).innerHTML = (arr || []).map(x => `<option value="${escapeHtml(x)}">`).join("");
   }
-  populate("osList", OS_LIST);
+  function populateOsSelect() {
+    const sel = document.getElementById("osName");
+    sel.innerHTML = `<option value="">-- Select OS --</option>` +
+      OS_LIST.map(x => `<option value="${escapeHtml(x)}">${escapeHtml(x)}</option>`).join("");
+  }
+
+  populateOsSelect();
   populate("makeList", MAKES);
   populate("processorList", PROCESSORS);
   populate("ramList", RAM_LIST);
@@ -484,7 +531,7 @@
   let searchTimer = null;
 
   function getSearchMode() {
-    return document.querySelector('input[name="searchMode"]:checked')?.value || "emp_id";
+    return document.querySelector('input[name="searchMode"]:checked')?.value || "aebas_id";
   }
 
   function onSearchModeChange() {
@@ -498,8 +545,8 @@
     input.value = "";
     document.getElementById("searchAlert").className = "alert";
 
-    if (mode === "emp_id") {
-      label.textContent = "Search Emp_ID (min 2 chars)";
+    if (mode === "aebas_id") {
+      label.textContent = "Search AEBAS Attendance ID (min 2 chars)";
       input.placeholder = "e.g. 380627";
     } else {
       label.textContent = "Search Emp_Mail (min 3 chars)";
@@ -526,7 +573,7 @@
   function onSearchInput() {
     clearTimeout(searchTimer);
     const mode = getSearchMode();
-    const minLen = mode === "emp_id" ? 2 : 3;
+    const minLen = mode === "aebas_id" ? 2 : 3;
     const q = document.getElementById("rosterSearch").value.trim();
     const box = document.getElementById("searchResults");
     if (q.length < minLen) {
@@ -534,11 +581,12 @@
       box.innerHTML = "";
       return;
     }
-    searchTimer = setTimeout(() => searchRoster(q), 250);
+    searchTimer = setTimeout(() => searchRoster(q, mode), 250);
   }
 
-  async function searchRoster(q) {
+  async function searchRoster(q, mode) {
     try {
+      const normalized = q.toLowerCase();
       const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/search_roster_users`, {
         method: "POST",
         headers: {
@@ -546,7 +594,10 @@
           "apikey": SUPABASE_ANON_KEY,
           "Authorization": `Bearer ${SUPABASE_ANON_KEY}`
         },
-        body: JSON.stringify({ p_query: q.toLowerCase() })
+        body: JSON.stringify({
+          p_query: normalized,
+          p_search_by: mode
+        })
       });
       if (!res.ok) throw new Error("Search failed");
       const rows = await res.json();
@@ -557,14 +608,14 @@
         return;
       }
       box.innerHTML = rows.map((r, idx) => {
-        const empId = r.Emp_ID ?? r.emp_id ?? "";
+        const aebasId = r.AEBAS_Attendance_ID ?? r.aebas_id ?? r.Emp_ID ?? r.emp_id ?? "";
         const name = r.Employee_Name ?? r.full_name ?? "";
         const mail = r.Emp_Mail ?? r.email ?? "";
         const loc = r.Emp_Location ?? r.office ?? "";
         const dept = r.Emp_Department ?? r.section ?? "";
         return `
           <div class="search-row" onclick="selectRosterRow(${idx})">
-            <div><strong>${escapeHtml(empId)}</strong>${mail ? " · " + escapeHtml(mail) : ""} — ${escapeHtml(name)}</div>
+            <div><strong>${escapeHtml(aebasId)}</strong>${mail ? " · " + escapeHtml(mail) : ""} — ${escapeHtml(name)}</div>
             <div>${escapeHtml(loc)}${dept ? " · " + escapeHtml(dept) : ""}</div>
           </div>
         `;
@@ -582,7 +633,7 @@
     if (!r) return;
 
     const normalized = {
-      Emp_ID: r.Emp_ID ?? r.emp_id ?? "",
+      AEBAS_Attendance_ID: r.AEBAS_Attendance_ID ?? r.aebas_id ?? r.Emp_ID ?? r.emp_id ?? "",
       Employee_Name: r.Employee_Name ?? r.full_name ?? "",
       Emp_Mail: r.Emp_Mail ?? r.email ?? "",
       Emp_Designation: r.Emp_Designation ?? r.designation ?? "",
@@ -591,13 +642,13 @@
     };
 
     selectedUser = normalized;
-    document.getElementById("empId").value = normalized.Emp_ID;
+    document.getElementById("empId").value = normalized.AEBAS_Attendance_ID;
     document.getElementById("selectedEmail").value = normalized.Emp_Mail;
     document.getElementById("officeName").value = normalized.Emp_Location;
     document.getElementById("sectionName").value = normalized.Emp_Department;
     document.getElementById("deviceUserName").value = normalized.Employee_Name;
     document.getElementById("designation").value = normalized.Emp_Designation;
-    document.getElementById("selectedBadge").textContent = `${normalized.Emp_ID}${normalized.Emp_Mail ? " · " + normalized.Emp_Mail : ""}`;
+    document.getElementById("selectedBadge").textContent = `${normalized.AEBAS_Attendance_ID}${normalized.Emp_Mail ? " · " + normalized.Emp_Mail : ""}`;
     document.getElementById("searchResults").classList.add("hidden");
     lockIdentityFields();
     onAllocModeChange();
@@ -612,26 +663,76 @@
     if (!isOther) otherEl.value = "";
   }
 
+  function toggleRamOther() {
+    const isOther = document.getElementById("ram").value.trim().toLowerCase() === "other";
+    const wrap = document.getElementById("ramOtherWrap");
+    const numEl = document.getElementById("ramOther");
+    const ddrEl = document.getElementById("ramDdrType");
+    wrap.classList.toggle("hidden", !isOther);
+    numEl.required = isOther;
+    ddrEl.required = isOther;
+    if (!isOther) {
+      numEl.value = "";
+      ddrEl.value = "";
+    }
+  }
+
+  function toggleHddOther() {
+    const isOther = document.getElementById("hdd").value.trim().toLowerCase() === "other";
+    const wrap = document.getElementById("hddOtherWrap");
+    const numEl = document.getElementById("hddOther");
+    const typeEl = document.getElementById("hddType");
+    wrap.classList.toggle("hidden", !isOther);
+    numEl.required = isOther;
+    typeEl.required = isOther;
+    if (!isOther) {
+      numEl.value = "";
+      typeEl.value = "";
+    }
+  }
+
   function resolveValue(selectId, otherId) {
     const val = document.getElementById(selectId).value.trim();
     return val.toLowerCase() === "other" ? document.getElementById(otherId).value.trim() : val;
   }
 
+  function resolveRamValue() {
+    const raw = document.getElementById("ram").value.trim();
+    if (raw.toLowerCase() !== "other") return { ok: true, value: raw };
+
+    const digits = document.getElementById("ramOther").value.trim();
+    const ddrType = document.getElementById("ramDdrType").value.trim().toUpperCase();
+    if (!/^\d{1,2}$/.test(digits)) {
+      return { ok: false, error: "RAM (Other) me 1 ya 2 digit number fill karein (e.g. 8, 16, 32)." };
+    }
+    if (!["DDR2", "DDR3", "DDR4", "DDR5"].includes(ddrType)) {
+      return { ok: false, error: "RAM (Other) ke saath DDR2, DDR3, DDR4, ya DDR5 select karein." };
+    }
+    return { ok: true, value: `${digits} GB ${ddrType}` };
+  }
+
+  function resolveHddValue() {
+    const raw = document.getElementById("hdd").value.trim();
+    if (raw.toLowerCase() !== "other") return { ok: true, value: raw };
+
+    const digits = document.getElementById("hddOther").value.trim();
+    const type = document.getElementById("hddType").value.trim();
+    if (!/^\d{1,2}$/.test(digits)) {
+      return { ok: false, error: "HDD / SSD (Other) me 1 ya 2 digit number fill karein (e.g. 1, 2, 16, 64)." };
+    }
+    if (!["HDD", "SSD", "NVMe SSD"].includes(type)) {
+      return { ok: false, error: "HDD / SSD (Other) ke saath HDD, SSD, ya NVMe SSD select karein." };
+    }
+    const unit = Number(digits) <= 8 ? "TB" : "GB";
+    return { ok: true, value: `${digits} ${unit} ${type}` };
+  }
+
   function onItemTypeChange() {
     const item = document.getElementById("itemName").value;
-    const osGroup = document.getElementById("osGroup");
-    const osInput = document.getElementById("osName");
     if (item === "Desktop") {
-      osGroup.classList.remove("hidden");
-      osInput.required = true;
       document.getElementById("allocMode").value = "SECTION";
-    } else {
-      osGroup.classList.add("hidden");
-      osInput.required = false;
-      osInput.value = "";
-      document.getElementById("osOther").value = "";
-      document.getElementById("osOther").classList.add("hidden");
-      if (item === "Laptop") document.getElementById("allocMode").value = "SELF";
+    } else if (item === "Laptop") {
+      document.getElementById("allocMode").value = "SELF";
     }
     onAllocModeChange();
   }
@@ -639,7 +740,7 @@
   function onAllocModeChange() {
     lockIdentityFields();
     if (selectedUser) {
-      document.getElementById("empId").value = selectedUser.Emp_ID;
+      document.getElementById("empId").value = selectedUser.AEBAS_Attendance_ID;
       document.getElementById("selectedEmail").value = selectedUser.Emp_Mail;
       document.getElementById("officeName").value = selectedUser.Emp_Location;
       document.getElementById("deviceUserName").value = selectedUser.Employee_Name;
@@ -652,8 +753,8 @@
 
   document.getElementById("deviceForm").addEventListener("submit", (e) => {
     e.preventDefault();
-    const empId = document.getElementById("empId").value.trim();
-    if (!empId) {
+    const aebasId = document.getElementById("empId").value.trim();
+    if (!aebasId) {
       showAlert("formAlert", "Please search and select a valid official from database first.", "error");
       return;
     }
@@ -663,13 +764,22 @@
     const section = document.getElementById("sectionName").value.trim();
     const make = resolveValue("make", "makeOther");
     const processor = resolveValue("processor", "processorOther");
-    const ram = resolveValue("ram", "ramOther");
-    const hdd = resolveValue("hdd", "hddOther");
-    const osName = itemName === "Desktop" ? resolveValue("osName", "osOther") : "N/A";
+    const osName = document.getElementById("osName").value.trim();
     const serialNo = document.getElementById("serialNo").value.trim().toUpperCase();
 
-    if (!make || !processor || !ram || !hdd || (itemName === "Desktop" && !osName)) {
-      showAlert("formAlert", "Please fill custom values for any 'Other' field.", "error");
+    const ramRes = resolveRamValue();
+    if (!ramRes.ok) {
+      showAlert("formAlert", ramRes.error, "error");
+      return;
+    }
+    const hddRes = resolveHddValue();
+    if (!hddRes.ok) {
+      showAlert("formAlert", hddRes.error, "error");
+      return;
+    }
+
+    if (!make || !processor || !osName) {
+      showAlert("formAlert", "Please complete Make, Processor, and Operating System fields.", "error");
       return;
     }
     if (draftItems.some(r => r.serialNo === serialNo)) {
@@ -684,7 +794,7 @@
       osName,
       uniqueIdOffice: document.getElementById("uniqueIdOffice").value.trim(),
       make, model: document.getElementById("model").value.trim(), serialNo,
-      processor, ram, hdd,
+      processor, ram: ramRes.value, hdd: hddRes.value,
       dateOfIssue: document.getElementById("dateOfIssue").value,
       warranty: document.getElementById("warranty").value
     });
@@ -695,10 +805,18 @@
     document.getElementById("itemName").value = itemName;
     document.getElementById("allocMode").value = allocMode;
     document.getElementById("sectionName").value = keepSection;
-    ["makeOther", "processorOther", "ramOther", "hddOther", "osOther"].forEach(id => {
+    ["makeOther", "processorOther", "ramOther", "hddOther"].forEach(id => {
       const el = document.getElementById(id);
-      el.value = ""; el.classList.add("hidden"); el.required = false;
+      el.value = ""; el.required = false;
     });
+    document.getElementById("makeOther").classList.add("hidden");
+    document.getElementById("processorOther").classList.add("hidden");
+    document.getElementById("ramOtherWrap").classList.add("hidden");
+    document.getElementById("hddOtherWrap").classList.add("hidden");
+    document.getElementById("ramDdrType").value = "";
+    document.getElementById("ramDdrType").required = false;
+    document.getElementById("hddType").value = "";
+    document.getElementById("hddType").required = false;
     onItemTypeChange();
     renderDraft();
   });
@@ -739,10 +857,10 @@
   }
 
   async function finalSubmitAndPdf() {
-    const empId = selectedUser?.Emp_ID || document.getElementById("empId").value.trim();
+    const aebasId = selectedUser?.AEBAS_Attendance_ID || document.getElementById("empId").value.trim();
     const email = selectedUser?.Emp_Mail || document.getElementById("selectedEmail").value.trim().toLowerCase();
     const office = selectedUser?.Emp_Location || document.getElementById("officeName").value.trim();
-    if (!empId || !office || !draftItems.length) {
+    if (!aebasId || !office || !draftItems.length) {
       showAlert("formAlert", "Select a user and add at least one device.", "error");
       return;
     }
@@ -751,7 +869,7 @@
     btn.disabled = true;
 
     try {
-      const payloadItems = draftItems.map(d => ({ ...d, empId, office }));
+      const payloadItems = draftItems.map(d => ({ ...d, aebasId, empId: aebasId, office }));
       const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/submit_assets_batch`, {
         method: "POST",
         headers: {
@@ -759,7 +877,7 @@
           "apikey": SUPABASE_ANON_KEY,
           "Authorization": `Bearer ${SUPABASE_ANON_KEY}`
         },
-        body: JSON.stringify({ p_emp_id: empId, p_items: payloadItems })
+        body: JSON.stringify({ p_aebas_id: aebasId, p_emp_id: aebasId, p_items: payloadItems })
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data?.ok) {
@@ -777,7 +895,7 @@
       document.getElementById("rTotalCount").textContent = inserted.length;
       document.getElementById("rTimestamp").textContent = new Date().toLocaleString();
       document.getElementById("receiptMeta").innerHTML = `
-        <div><strong>Emp_ID:</strong> ${escapeHtml(empId)}</div>
+        <div><strong>AEBAS Attendance ID:</strong> ${escapeHtml(aebasId)}</div>
         <div><strong>Employee_Name:</strong> ${escapeHtml(selectedUser?.Employee_Name || "-")}</div>
         <div><strong>Emp_Mail:</strong> ${escapeHtml(email || "-")}</div>
         <div><strong>Emp_Location:</strong> ${escapeHtml(office)}</div>
@@ -800,7 +918,7 @@
 
       showAlert("formAlert", `Saved ${inserted.length} item(s) to Supabase.`, "success");
       const prevTitle = document.title;
-      document.title = `IT_Assets_${empId}`;
+      document.title = `IT_Assets_${aebasId}`;
       window.print();
       document.title = prevTitle;
 
