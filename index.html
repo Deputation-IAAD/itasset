@@ -410,18 +410,18 @@
             <input
               list="hddList"
               id="hdd"
-              placeholder="Select or type e.g. 512 GB SSD"
+              placeholder="Select or type e.g. 512 GB SSD or 1024 GB SSD"
               onchange="toggleHddOther()"
               oninput="toggleHddOther()"
               onblur="validateHdd(true)"
               required
             />
             <datalist id="hddList"></datalist>
-            <div class="hint">Choose a preset, enter 1-2 digits + HDD/SSD/NVMe, or select Other.</div>
+            <div class="hint">Choose a preset, enter 1-4 digits + HDD/SSD/NVMe, or select Other.</div>
             <div id="hddOtherWrap" class="custom-spec-row hidden">
               <div>
-                <input type="text" id="hddOther" inputmode="numeric" maxlength="2" placeholder="1-2 digits (e.g. 1, 2, 16)" onblur="validateHdd(true)" oninput="validateHdd(false)" />
-                <div class="hint">Size (1-2 digits)</div>
+                <input type="text" id="hddOther" inputmode="numeric" maxlength="4" placeholder="1-4 digits (e.g. 512, 1024)" onblur="validateHdd(true)" oninput="validateHdd(false)" />
+                <div class="hint">Size (1-4 digits)</div>
               </div>
               <div>
                 <select id="hddType" onchange="validateHdd(true)" onblur="validateHdd(true)">
@@ -702,12 +702,12 @@
 
   function parseDirectHdd(raw) {
     const normalized = raw.trim().replace(/\s+/g, " ");
-    const match = normalized.match(/^(\d{1,2})\s*(?:GB|TB)?\s*(HDD|SSD|NVME(?:\s*SSD)?)$/i);
+    const match = normalized.match(/^(\d{1,4})\s*(?:GB|TB)?\s*(HDD|SSD|NVME(?:\s*SSD)?)$/i);
     if (!match) return null;
     const digits = match[1];
     const typeRaw = match[2].toUpperCase().replace(/\s+/g, " ");
     const type = typeRaw === "NVME" || typeRaw === "NVME SSD" ? "NVMe SSD" : typeRaw;
-    const unit = Number(digits) <= 8 ? "TB" : "GB";
+    const unit = /\bTB\b/i.test(normalized) ? "TB" : Number(digits) <= 8 ? "TB" : "GB";
     return `${digits} ${unit} ${type}`;
   }
 
@@ -756,8 +756,8 @@
     if (raw.toLowerCase() === "other") {
       const digits = document.getElementById("hddOther").value.trim();
       const type = document.getElementById("hddType").value.trim();
-      if (!/^\d{1,2}$/.test(digits)) {
-        const msg = "HDD/SSD (Other): enter a 1 or 2 digit size (e.g., 1, 2, 16, 64).";
+      if (!/^\d{1,4}$/.test(digits)) {
+        const msg = "HDD/SSD (Other): enter a 1 to 4 digit size (e.g., 256, 512, 1024).";
         setFieldError(["hddOther"], "hddError", msg, showError);
         return { ok: false, error: msg };
       }
@@ -776,7 +776,7 @@
     }
     const parsed = parseDirectHdd(raw);
     if (!parsed) {
-      const msg = "Enter 1-2 digits with HDD/SSD/NVMe (e.g., 512 GB SSD, 1 TB NVMe) or select Other.";
+      const msg = "Enter 1-4 digits with HDD/SSD/NVMe (e.g., 512 GB SSD, 1024 GB SSD, 1 TB NVMe) or select Other.";
       setFieldError(["hdd"], "hddError", msg, showError);
       return { ok: false, error: msg };
     }
