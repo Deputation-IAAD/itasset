@@ -585,28 +585,42 @@
   }
 
   async function searchRoster(q, mode) {
+    const box = document.getElementById("searchResults");
+    const normalized = q.toLowerCase();
+    const headers = {
+      "Content-Type": "application/json",
+      "apikey": SUPABASE_ANON_KEY,
+      "Authorization": `Bearer ${SUPABASE_ANON_KEY}`
+    };
+
     try {
-      const normalized = q.toLowerCase();
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/search_roster_users`, {
+      let res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/search_roster_users`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "apikey": SUPABASE_ANON_KEY,
-          "Authorization": `Bearer ${SUPABASE_ANON_KEY}`
-        },
-        body: JSON.stringify({
-          p_query: normalized,
-          p_search_by: mode
-        })
+        headers,
+        body: JSON.stringify({ p_query: normalized, p_search_by: mode })
       });
-      if (!res.ok) throw new Error("Search failed");
+
+      if (res.status === 400) {
+        res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/search_roster_users`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ p_query: normalized })
+        });
+      }
+
+      if (!res.ok) {
+        const errText = await res.text().catch(() => "");
+        throw new Error(`HTTP ${res.status}: ${errText || "Search failed"}`);
+      }
+
       const rows = await res.json();
-      const box = document.getElementById("searchResults");
+      document.getElementById("searchAlert").className = "alert";
       if (!rows.length) {
         box.innerHTML = `<div class="search-row">No matching record found in database.</div>`;
         box.classList.remove("hidden");
         return;
       }
+
       box.innerHTML = rows.map((r, idx) => {
         const aebasId = r.AEBAS_Attendance_ID ?? r.aebas_id ?? r.Emp_ID ?? r.emp_id ?? "";
         const name = r.Employee_Name ?? r.full_name ?? "";
@@ -622,8 +636,8 @@
       }).join("");
       box.dataset.rows = JSON.stringify(rows);
       box.classList.remove("hidden");
-    } catch {
-      showAlert("searchAlert", "Unable to search roster right now.", "error");
+    } catch (err) {
+      showAlert("searchAlert", `Search error: ${err.message || "Network/RPC failed"}`, "error");
     }
   }
 
