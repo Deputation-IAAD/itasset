@@ -65,10 +65,9 @@
     .card-header h2 { font-size: 1.02rem; color: var(--primary); }
     .card-body { padding: 18px; }
 
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
     @media (max-width: 760px) {
-      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .grid-3 { grid-template-columns: 1fr; }
     }
 
     .search-mode-bar {
@@ -79,7 +78,6 @@
       font-family: system-ui, sans-serif;
       font-size: 0.85rem;
       font-weight: 600;
-      color: var(--text);
     }
     .search-mode-bar label {
       display: inline-flex;
@@ -88,10 +86,7 @@
       margin: 0;
       cursor: pointer;
     }
-    .search-mode-bar input[type="radio"] {
-      width: auto;
-      accent-color: var(--primary);
-    }
+    .search-mode-bar input[type="radio"] { width: auto; accent-color: var(--primary); }
 
     .form-group { margin-bottom: 12px; }
     label {
@@ -117,6 +112,10 @@
       border-color: var(--accent);
       box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.15);
     }
+    input.invalid, select.invalid {
+      border-color: var(--danger);
+      background: #fef2f2;
+    }
     input[readonly], input.locked-field {
       background: #e2e8f0;
       color: #334155;
@@ -136,6 +135,15 @@
       font-family: system-ui, sans-serif;
       margin-top: 3px;
     }
+    .field-error {
+      font-size: 0.74rem;
+      color: var(--danger);
+      font-family: system-ui, sans-serif;
+      margin-top: 4px;
+      min-height: 16px;
+      display: none;
+    }
+    .field-error.show { display: block; }
 
     .search-results {
       border: 1px solid var(--border);
@@ -193,6 +201,7 @@
       font-family: system-ui, sans-serif;
       margin-bottom: 12px;
       display: none;
+      word-break: break-word;
     }
     .alert.error { display: block; background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
     .alert.success { display: block; background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
@@ -209,13 +218,7 @@
 
     .hidden { display: none; }
 
-    #printReceipt {
-      display: none;
-      background: #fff;
-      padding: 24px;
-      font-family: system-ui, sans-serif;
-      color: #0f172a;
-    }
+    #printReceipt { display: none; background: #fff; padding: 24px; font-family: system-ui, sans-serif; color: #0f172a; }
     @media print {
       body * { visibility: hidden; }
       #printReceipt, #printReceipt * { visibility: visible; }
@@ -240,20 +243,8 @@
       margin-bottom: 16px;
       font-size: 0.86rem;
     }
-    .receipt-item-box {
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      margin-bottom: 12px;
-      overflow: hidden;
-      page-break-inside: avoid;
-    }
-    .receipt-item-title {
-      background: #e2e8f0;
-      padding: 6px 12px;
-      font-weight: 700;
-      font-size: 0.86rem;
-      color: #1b4332;
-    }
+    .receipt-item-box { border: 1px solid #cbd5e1; border-radius: 6px; margin-bottom: 12px; overflow: hidden; page-break-inside: avoid; }
+    .receipt-item-title { background: #e2e8f0; padding: 6px 12px; font-weight: 700; font-size: 0.86rem; color: #1b4332; }
     .receipt-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
     .receipt-table th, .receipt-table td { border: 1px solid #e2e8f0; padding: 6px 10px; text-align: left; }
     .receipt-table th { background: #f8fafc; color: #334155; width: 22%; }
@@ -317,7 +308,7 @@
     <div class="card-body">
       <div id="formAlert" class="alert"></div>
 
-      <form id="deviceForm">
+      <form id="deviceForm" novalidate>
         <div class="grid-3">
           <div class="form-group">
             <label>Item Name <span class="req">*</span></label>
@@ -381,17 +372,18 @@
             <datalist id="processorList"></datalist>
             <input type="text" id="processorOther" class="other-input hidden" placeholder="Specify Processor" />
           </div>
+
           <div class="form-group">
             <label>RAM <span class="req">*</span></label>
-            <input list="ramList" id="ram" onchange="toggleRamOther()" oninput="toggleRamOther()" required />
+            <input list="ramList" id="ram" onchange="toggleRamOther()" oninput="toggleRamOther()" onblur="validateRam(true)" required />
             <datalist id="ramList"></datalist>
             <div id="ramOtherWrap" class="custom-spec-row hidden">
               <div>
-                <input type="text" id="ramOther" inputmode="numeric" maxlength="2" placeholder="1-2 digit (e.g. 8, 16)" />
+                <input type="text" id="ramOther" inputmode="numeric" maxlength="2" placeholder="1-2 digit (e.g. 8, 16)" onblur="validateRam(true)" oninput="validateRam(false)" />
                 <div class="hint">1 or 2 digit only</div>
               </div>
               <div>
-                <select id="ramDdrType">
+                <select id="ramDdrType" onchange="validateRam(true)" onblur="validateRam(true)">
                   <option value="">-- DDR Type --</option>
                   <option value="DDR2">DDR2</option>
                   <option value="DDR3">DDR3</option>
@@ -401,18 +393,20 @@
                 <div class="hint">Required for Other</div>
               </div>
             </div>
+            <div id="ramError" class="field-error"></div>
           </div>
+
           <div class="form-group">
             <label>HDD / SSD <span class="req">*</span></label>
-            <input list="hddList" id="hdd" onchange="toggleHddOther()" oninput="toggleHddOther()" required />
+            <input list="hddList" id="hdd" onchange="toggleHddOther()" oninput="toggleHddOther()" onblur="validateHdd(true)" required />
             <datalist id="hddList"></datalist>
             <div id="hddOtherWrap" class="custom-spec-row hidden">
               <div>
-                <input type="text" id="hddOther" inputmode="numeric" maxlength="2" placeholder="1-2 digit (e.g. 1, 2, 16)" />
+                <input type="text" id="hddOther" inputmode="numeric" maxlength="2" placeholder="1-2 digit (e.g. 1, 2, 16)" onblur="validateHdd(true)" oninput="validateHdd(false)" />
                 <div class="hint">1 or 2 digit only</div>
               </div>
               <div>
-                <select id="hddType">
+                <select id="hddType" onchange="validateHdd(true)" onblur="validateHdd(true)">
                   <option value="">-- HDD / SSD --</option>
                   <option value="HDD">HDD</option>
                   <option value="SSD">SSD</option>
@@ -421,6 +415,7 @@
                 <div class="hint">Required for Other</div>
               </div>
             </div>
+            <div id="hddError" class="field-error"></div>
           </div>
         </div>
 
@@ -507,7 +502,6 @@
     sel.innerHTML = `<option value="">-- Select OS --</option>` +
       OS_LIST.map(x => `<option value="${escapeHtml(x)}">${escapeHtml(x)}</option>`).join("");
   }
-
   populateOsSelect();
   populate("makeList", MAKES);
   populate("processorList", PROCESSORS);
@@ -519,7 +513,6 @@
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
     }[ch]));
   }
-
   function showAlert(id, msg, type) {
     const el = document.getElementById(id);
     el.textContent = msg;
@@ -533,18 +526,15 @@
   function getSearchMode() {
     return document.querySelector('input[name="searchMode"]:checked')?.value || "aebas_id";
   }
-
   function onSearchModeChange() {
     const mode = getSearchMode();
     const label = document.getElementById("searchLabel");
     const input = document.getElementById("rosterSearch");
     const results = document.getElementById("searchResults");
-
     results.classList.add("hidden");
     results.innerHTML = "";
     input.value = "";
     document.getElementById("searchAlert").className = "alert";
-
     if (mode === "aebas_id") {
       label.textContent = "Search AEBAS Attendance ID (min 2 chars)";
       input.placeholder = "e.g. 380627";
@@ -554,13 +544,11 @@
     }
     input.focus();
   }
-
   function setLocked(id, locked) {
     const el = document.getElementById(id);
     el.readOnly = locked;
     el.classList.toggle("locked-field", locked);
   }
-
   function lockIdentityFields() {
     setLocked("empId", true);
     setLocked("selectedEmail", true);
@@ -569,7 +557,6 @@
     setLocked("designation", true);
     setLocked("sectionName", false);
   }
-
   function onSearchInput() {
     clearTimeout(searchTimer);
     const mode = getSearchMode();
@@ -592,27 +579,16 @@
       "apikey": SUPABASE_ANON_KEY,
       "Authorization": `Bearer ${SUPABASE_ANON_KEY}`
     };
-
     try {
       let res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/search_roster_users`, {
-        method: "POST",
-        headers,
-        body: JSON.stringify({ p_query: normalized, p_search_by: mode })
+        method: "POST", headers, body: JSON.stringify({ p_query: normalized, p_search_by: mode })
       });
-
       if (res.status === 400) {
         res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/search_roster_users`, {
-          method: "POST",
-          headers,
-          body: JSON.stringify({ p_query: normalized })
+          method: "POST", headers, body: JSON.stringify({ p_query: normalized })
         });
       }
-
-      if (!res.ok) {
-        const errText = await res.text().catch(() => "");
-        throw new Error(`HTTP ${res.status}: ${errText || "Search failed"}`);
-      }
-
+      if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text().catch(() => "Search failed")}`);
       const rows = await res.json();
       document.getElementById("searchAlert").className = "alert";
       if (!rows.length) {
@@ -620,19 +596,13 @@
         box.classList.remove("hidden");
         return;
       }
-
       box.innerHTML = rows.map((r, idx) => {
-        const aebasId = r.AEBAS_Attendance_ID ?? r.aebas_id ?? r.Emp_ID ?? r.emp_id ?? "";
+        const aebasId = r.AEBAS_Attendance_ID ?? r.aebas_id ?? r.emp_id ?? "";
         const name = r.Employee_Name ?? r.full_name ?? "";
         const mail = r.Emp_Mail ?? r.email ?? "";
         const loc = r.Emp_Location ?? r.office ?? "";
         const dept = r.Emp_Department ?? r.section ?? "";
-        return `
-          <div class="search-row" onclick="selectRosterRow(${idx})">
-            <div><strong>${escapeHtml(aebasId)}</strong>${mail ? " · " + escapeHtml(mail) : ""} — ${escapeHtml(name)}</div>
-            <div>${escapeHtml(loc)}${dept ? " · " + escapeHtml(dept) : ""}</div>
-          </div>
-        `;
+        return `<div class="search-row" onclick="selectRosterRow(${idx})"><div><strong>${escapeHtml(aebasId)}</strong>${mail ? " · " + escapeHtml(mail) : ""} — ${escapeHtml(name)}</div><div>${escapeHtml(loc)}${dept ? " · " + escapeHtml(dept) : ""}</div></div>`;
       }).join("");
       box.dataset.rows = JSON.stringify(rows);
       box.classList.remove("hidden");
@@ -645,27 +615,23 @@
     const rows = JSON.parse(document.getElementById("searchResults").dataset.rows || "[]");
     const r = rows[idx];
     if (!r) return;
-
-    const normalized = {
-      AEBAS_Attendance_ID: r.AEBAS_Attendance_ID ?? r.aebas_id ?? r.Emp_ID ?? r.emp_id ?? "",
+    selectedUser = {
+      AEBAS_Attendance_ID: r.AEBAS_Attendance_ID ?? r.aebas_id ?? r.emp_id ?? "",
       Employee_Name: r.Employee_Name ?? r.full_name ?? "",
       Emp_Mail: r.Emp_Mail ?? r.email ?? "",
       Emp_Designation: r.Emp_Designation ?? r.designation ?? "",
       Emp_Location: r.Emp_Location ?? r.office ?? "",
       Emp_Department: r.Emp_Department ?? r.section ?? ""
     };
-
-    selectedUser = normalized;
-    document.getElementById("empId").value = normalized.AEBAS_Attendance_ID;
-    document.getElementById("selectedEmail").value = normalized.Emp_Mail;
-    document.getElementById("officeName").value = normalized.Emp_Location;
-    document.getElementById("sectionName").value = normalized.Emp_Department;
-    document.getElementById("deviceUserName").value = normalized.Employee_Name;
-    document.getElementById("designation").value = normalized.Emp_Designation;
-    document.getElementById("selectedBadge").textContent = `${normalized.AEBAS_Attendance_ID}${normalized.Emp_Mail ? " · " + normalized.Emp_Mail : ""}`;
+    document.getElementById("empId").value = selectedUser.AEBAS_Attendance_ID;
+    document.getElementById("selectedEmail").value = selectedUser.Emp_Mail;
+    document.getElementById("officeName").value = selectedUser.Emp_Location;
+    document.getElementById("sectionName").value = selectedUser.Emp_Department;
+    document.getElementById("deviceUserName").value = selectedUser.Employee_Name;
+    document.getElementById("designation").value = selectedUser.Emp_Designation;
+    document.getElementById("selectedBadge").textContent = `${selectedUser.AEBAS_Attendance_ID}${selectedUser.Emp_Mail ? " · " + selectedUser.Emp_Mail : ""}`;
     document.getElementById("searchResults").classList.add("hidden");
     lockIdentityFields();
-    onAllocModeChange();
   }
 
   function toggleOther(selectId, otherId) {
@@ -673,36 +639,93 @@
     const otherEl = document.getElementById(otherId);
     const isOther = val === "other";
     otherEl.classList.toggle("hidden", !isOther);
-    otherEl.required = isOther;
-    if (!isOther) otherEl.value = "";
+    if (!isOther) { otherEl.value = ""; otherEl.classList.remove("invalid"); }
   }
-
   function toggleRamOther() {
     const isOther = document.getElementById("ram").value.trim().toLowerCase() === "other";
-    const wrap = document.getElementById("ramOtherWrap");
-    const numEl = document.getElementById("ramOther");
-    const ddrEl = document.getElementById("ramDdrType");
-    wrap.classList.toggle("hidden", !isOther);
-    numEl.required = isOther;
-    ddrEl.required = isOther;
+    document.getElementById("ramOtherWrap").classList.toggle("hidden", !isOther);
     if (!isOther) {
-      numEl.value = "";
-      ddrEl.value = "";
+      document.getElementById("ramOther").value = "";
+      document.getElementById("ramDdrType").value = "";
+    }
+    validateRam(false);
+  }
+  function toggleHddOther() {
+    const isOther = document.getElementById("hdd").value.trim().toLowerCase() === "other";
+    document.getElementById("hddOtherWrap").classList.toggle("hidden", !isOther);
+    if (!isOther) {
+      document.getElementById("hddOther").value = "";
+      document.getElementById("hddType").value = "";
+    }
+    validateHdd(false);
+  }
+
+  function setFieldError(inputIds, errId, msg, show) {
+    const errEl = document.getElementById(errId);
+    inputIds.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle("invalid", Boolean(show && msg));
+    });
+    if (show && msg) {
+      errEl.textContent = msg;
+      errEl.classList.add("show");
+    } else {
+      errEl.textContent = "";
+      errEl.classList.remove("show");
     }
   }
 
-  function toggleHddOther() {
-    const isOther = document.getElementById("hdd").value.trim().toLowerCase() === "other";
-    const wrap = document.getElementById("hddOtherWrap");
-    const numEl = document.getElementById("hddOther");
-    const typeEl = document.getElementById("hddType");
-    wrap.classList.toggle("hidden", !isOther);
-    numEl.required = isOther;
-    typeEl.required = isOther;
-    if (!isOther) {
-      numEl.value = "";
-      typeEl.value = "";
+  function validateRam(showError = true) {
+    const raw = document.getElementById("ram").value.trim();
+    if (!raw) {
+      setFieldError(["ram"], "ramError", "RAM required hai.", showError);
+      return { ok: false, error: "RAM required hai." };
     }
+    if (raw.toLowerCase() !== "other") {
+      setFieldError(["ram", "ramOther", "ramDdrType"], "ramError", "", false);
+      return { ok: true, value: raw };
+    }
+    const digits = document.getElementById("ramOther").value.trim();
+    const ddr = document.getElementById("ramDdrType").value.trim().toUpperCase();
+    if (!/^\d{1,2}$/.test(digits)) {
+      const msg = "RAM (Other): 1 ya 2 digit number daalein (e.g. 8, 16, 32).";
+      setFieldError(["ramOther"], "ramError", msg, showError);
+      return { ok: false, error: msg };
+    }
+    if (!["DDR2", "DDR3", "DDR4", "DDR5"].includes(ddr)) {
+      const msg = "RAM (Other): DDR2, DDR3, DDR4 ya DDR5 select karein.";
+      setFieldError(["ramDdrType"], "ramError", msg, showError);
+      return { ok: false, error: msg };
+    }
+    setFieldError(["ram", "ramOther", "ramDdrType"], "ramError", "", false);
+    return { ok: true, value: `${digits} GB ${ddr}` };
+  }
+
+  function validateHdd(showError = true) {
+    const raw = document.getElementById("hdd").value.trim();
+    if (!raw) {
+      setFieldError(["hdd"], "hddError", "HDD/SSD required hai.", showError);
+      return { ok: false, error: "HDD/SSD required hai." };
+    }
+    if (raw.toLowerCase() !== "other") {
+      setFieldError(["hdd", "hddOther", "hddType"], "hddError", "", false);
+      return { ok: true, value: raw };
+    }
+    const digits = document.getElementById("hddOther").value.trim();
+    const type = document.getElementById("hddType").value.trim();
+    if (!/^\d{1,2}$/.test(digits)) {
+      const msg = "HDD/SSD (Other): 1 ya 2 digit number daalein (e.g. 1, 2, 16, 64).";
+      setFieldError(["hddOther"], "hddError", msg, showError);
+      return { ok: false, error: msg };
+    }
+    if (!["HDD", "SSD", "NVMe SSD"].includes(type)) {
+      const msg = "HDD/SSD (Other): HDD, SSD ya NVMe SSD select karein.";
+      setFieldError(["hddType"], "hddError", msg, showError);
+      return { ok: false, error: msg };
+    }
+    setFieldError(["hdd", "hddOther", "hddType"], "hddError", "", false);
+    const unit = Number(digits) <= 8 ? "TB" : "GB";
+    return { ok: true, value: `${digits} ${unit} ${type}` };
   }
 
   function resolveValue(selectId, otherId) {
@@ -710,47 +733,12 @@
     return val.toLowerCase() === "other" ? document.getElementById(otherId).value.trim() : val;
   }
 
-  function resolveRamValue() {
-    const raw = document.getElementById("ram").value.trim();
-    if (raw.toLowerCase() !== "other") return { ok: true, value: raw };
-
-    const digits = document.getElementById("ramOther").value.trim();
-    const ddrType = document.getElementById("ramDdrType").value.trim().toUpperCase();
-    if (!/^\d{1,2}$/.test(digits)) {
-      return { ok: false, error: "RAM (Other) me 1 ya 2 digit number fill karein (e.g. 8, 16, 32)." };
-    }
-    if (!["DDR2", "DDR3", "DDR4", "DDR5"].includes(ddrType)) {
-      return { ok: false, error: "RAM (Other) ke saath DDR2, DDR3, DDR4, ya DDR5 select karein." };
-    }
-    return { ok: true, value: `${digits} GB ${ddrType}` };
-  }
-
-  function resolveHddValue() {
-    const raw = document.getElementById("hdd").value.trim();
-    if (raw.toLowerCase() !== "other") return { ok: true, value: raw };
-
-    const digits = document.getElementById("hddOther").value.trim();
-    const type = document.getElementById("hddType").value.trim();
-    if (!/^\d{1,2}$/.test(digits)) {
-      return { ok: false, error: "HDD / SSD (Other) me 1 ya 2 digit number fill karein (e.g. 1, 2, 16, 64)." };
-    }
-    if (!["HDD", "SSD", "NVMe SSD"].includes(type)) {
-      return { ok: false, error: "HDD / SSD (Other) ke saath HDD, SSD, ya NVMe SSD select karein." };
-    }
-    const unit = Number(digits) <= 8 ? "TB" : "GB";
-    return { ok: true, value: `${digits} ${unit} ${type}` };
-  }
-
   function onItemTypeChange() {
     const item = document.getElementById("itemName").value;
-    if (item === "Desktop") {
-      document.getElementById("allocMode").value = "SECTION";
-    } else if (item === "Laptop") {
-      document.getElementById("allocMode").value = "SELF";
-    }
+    if (item === "Desktop") document.getElementById("allocMode").value = "SECTION";
+    else if (item === "Laptop") document.getElementById("allocMode").value = "SELF";
     onAllocModeChange();
   }
-
   function onAllocModeChange() {
     lockIdentityFields();
     if (selectedUser) {
@@ -769,7 +757,7 @@
     e.preventDefault();
     const aebasId = document.getElementById("empId").value.trim();
     if (!aebasId) {
-      showAlert("formAlert", "Please search and select a valid official from database first.", "error");
+      showAlert("formAlert", "Pehle database se official search karke select karein.", "error");
       return;
     }
 
@@ -777,23 +765,19 @@
     const allocMode = document.getElementById("allocMode").value;
     const section = document.getElementById("sectionName").value.trim();
     const make = resolveValue("make", "makeOther");
+    const model = document.getElementById("model").value.trim();
+    const serialNo = document.getElementById("serialNo").value.trim().toUpperCase();
     const processor = resolveValue("processor", "processorOther");
     const osName = document.getElementById("osName").value.trim();
-    const serialNo = document.getElementById("serialNo").value.trim().toUpperCase();
+    const uniqueIdOffice = document.getElementById("uniqueIdOffice").value.trim();
+    const dateOfIssue = document.getElementById("dateOfIssue").value;
+    const warranty = document.getElementById("warranty").value;
 
-    const ramRes = resolveRamValue();
-    if (!ramRes.ok) {
-      showAlert("formAlert", ramRes.error, "error");
-      return;
-    }
-    const hddRes = resolveHddValue();
-    if (!hddRes.ok) {
-      showAlert("formAlert", hddRes.error, "error");
-      return;
-    }
+    const ramRes = validateRam(true);
+    const hddRes = validateHdd(true);
 
-    if (!make || !processor || !osName) {
-      showAlert("formAlert", "Please complete Make, Processor, and Operating System fields.", "error");
+    if (!itemName || !uniqueIdOffice || !make || !model || !serialNo || !processor || !osName || !dateOfIssue || !warranty || !ramRes.ok || !hddRes.ok) {
+      showAlert("formAlert", !ramRes.ok ? ramRes.error : !hddRes.ok ? hddRes.error : "Sabhi required fields sahi se fill karein. Device add nahi hua.", "error");
       return;
     }
     if (draftItems.some(r => r.serialNo === serialNo)) {
@@ -805,12 +789,8 @@
       itemName, allocMode, section: section || "-",
       deviceUserName: document.getElementById("deviceUserName").value.trim(),
       designation: document.getElementById("designation").value.trim(),
-      osName,
-      uniqueIdOffice: document.getElementById("uniqueIdOffice").value.trim(),
-      make, model: document.getElementById("model").value.trim(), serialNo,
-      processor, ram: ramRes.value, hdd: hddRes.value,
-      dateOfIssue: document.getElementById("dateOfIssue").value,
-      warranty: document.getElementById("warranty").value
+      osName, uniqueIdOffice, make, model, serialNo,
+      processor, ram: ramRes.value, hdd: hddRes.value, dateOfIssue, warranty
     });
 
     document.getElementById("formAlert").className = "alert";
@@ -819,52 +799,26 @@
     document.getElementById("itemName").value = itemName;
     document.getElementById("allocMode").value = allocMode;
     document.getElementById("sectionName").value = keepSection;
-    ["makeOther", "processorOther", "ramOther", "hddOther"].forEach(id => {
-      const el = document.getElementById(id);
-      el.value = ""; el.required = false;
-    });
-    document.getElementById("makeOther").classList.add("hidden");
-    document.getElementById("processorOther").classList.add("hidden");
-    document.getElementById("ramOtherWrap").classList.add("hidden");
-    document.getElementById("hddOtherWrap").classList.add("hidden");
-    document.getElementById("ramDdrType").value = "";
-    document.getElementById("ramDdrType").required = false;
-    document.getElementById("hddType").value = "";
-    document.getElementById("hddType").required = false;
-    onItemTypeChange();
+    ["makeOther", "processorOther", "ramOtherWrap", "hddOtherWrap"].forEach(id => document.getElementById(id).classList.add("hidden"));
+    setFieldError(["ram", "ramOther", "ramDdrType"], "ramError", "", false);
+    setFieldError(["hdd", "hddOther", "hddType"], "hddError", "", false);
+    onAllocModeChange();
     renderDraft();
   });
 
-  function removeDraft(idx) {
-    draftItems.splice(idx, 1);
-    renderDraft();
-  }
-
+  function removeDraft(idx) { draftItems.splice(idx, 1); renderDraft(); }
   function renderDraft() {
     document.getElementById("draftCountLabel").textContent = "Items: " + draftItems.length;
     const section = document.getElementById("draftSection");
-    if (!draftItems.length) {
-      section.classList.add("hidden");
-      return;
-    }
+    if (!draftItems.length) { section.classList.add("hidden"); return; }
     section.classList.remove("hidden");
     document.getElementById("draftBody").innerHTML = draftItems.map((d, i) => `
       <tr>
-        <td>${i + 1}</td>
-        <td><strong>${escapeHtml(d.itemName)}</strong></td>
-        <td>${escapeHtml(d.allocMode)}</td>
-        <td>${escapeHtml(d.section)}</td>
-        <td>${escapeHtml(d.deviceUserName)}</td>
-        <td>${escapeHtml(d.designation)}</td>
-        <td>${escapeHtml(d.osName)}</td>
-        <td>${escapeHtml(d.uniqueIdOffice)}</td>
-        <td>${escapeHtml(d.make)} ${escapeHtml(d.model)}</td>
-        <td><strong>${escapeHtml(d.serialNo)}</strong></td>
-        <td>${escapeHtml(d.processor)}</td>
-        <td>${escapeHtml(d.ram)}</td>
-        <td>${escapeHtml(d.hdd)}</td>
-        <td>${escapeHtml(d.dateOfIssue)}</td>
-        <td>${escapeHtml(d.warranty)}</td>
+        <td>${i + 1}</td><td><strong>${escapeHtml(d.itemName)}</strong></td><td>${escapeHtml(d.allocMode)}</td>
+        <td>${escapeHtml(d.section)}</td><td>${escapeHtml(d.deviceUserName)}</td><td>${escapeHtml(d.designation)}</td>
+        <td>${escapeHtml(d.osName)}</td><td>${escapeHtml(d.uniqueIdOffice)}</td><td>${escapeHtml(d.make)} ${escapeHtml(d.model)}</td>
+        <td><strong>${escapeHtml(d.serialNo)}</strong></td><td>${escapeHtml(d.processor)}</td><td>${escapeHtml(d.ram)}</td>
+        <td>${escapeHtml(d.hdd)}</td><td>${escapeHtml(d.dateOfIssue)}</td><td>${escapeHtml(d.warranty)}</td>
         <td><button type="button" class="btn-remove" onclick="removeDraft(${i})">Remove</button></td>
       </tr>
     `).join("");
@@ -893,20 +847,23 @@
         },
         body: JSON.stringify({ p_aebas_id: aebasId, p_emp_id: aebasId, p_items: payloadItems })
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data?.ok) {
-        const msg = String(data?.message || "");
+      const rawText = await res.text();
+      let data = {};
+      try { data = JSON.parse(rawText); } catch {}
+
+      if (!res.ok || data?.ok === false) {
+        const msg = String(data?.message || data?.error || rawText || `HTTP ${res.status}`);
         if (msg.includes("duplicate key") || msg.includes("serial_number")) {
           throw new Error("Duplicate serial number already exists in database.");
         }
         if (msg.includes("USER_NOT_FOUND")) {
           throw new Error("Selected user not found in roster.");
         }
-        throw new Error("Submission failed. Check entries and retry.");
+        throw new Error(`Submission failed (DB/RPC): ${msg}`);
       }
 
       const inserted = data.items || [];
-      document.getElementById("rTotalCount").textContent = inserted.length;
+      document.getElementById("rTotalCount").textContent = inserted.length || draftItems.length;
       document.getElementById("rTimestamp").textContent = new Date().toLocaleString();
       document.getElementById("receiptMeta").innerHTML = `
         <div><strong>AEBAS Attendance ID:</strong> ${escapeHtml(aebasId)}</div>
@@ -930,12 +887,11 @@
         </div>
       `).join("");
 
-      showAlert("formAlert", `Saved ${inserted.length} item(s) to Supabase.`, "success");
+      showAlert("formAlert", `Saved ${inserted.length || draftItems.length} item(s) to Supabase.`, "success");
       const prevTitle = document.title;
       document.title = `IT_Assets_${aebasId}`;
       window.print();
       document.title = prevTitle;
-
       draftItems = [];
       renderDraft();
     } catch (err) {
@@ -945,30 +901,7 @@
     }
   }
 
-  async function loadRosterOptions() {
-    try {
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_roster_options`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "apikey": SUPABASE_ANON_KEY,
-          "Authorization": `Bearer ${SUPABASE_ANON_KEY}`
-        },
-        body: JSON.stringify({})
-      });
-      if (!res.ok) return;
-      const opts = await res.json();
-      populate("officeList", opts.offices || []);
-      populate("sectionList", opts.sections || []);
-      populate("designationList", opts.designations || []);
-    } catch (e) {
-      console.warn("Could not load roster dropdown options:", e);
-    }
-  }
-
   lockIdentityFields();
-  onAllocModeChange();
-  loadRosterOptions();
 </script>
 </body>
 </html>
