@@ -375,12 +375,21 @@
 
           <div class="form-group">
             <label>RAM <span class="req">*</span></label>
-            <input list="ramList" id="ram" onchange="toggleRamOther()" oninput="toggleRamOther()" onblur="validateRam(true)" required />
+            <input
+              list="ramList"
+              id="ram"
+              placeholder="Select or type e.g. 16 GB DDR4"
+              onchange="toggleRamOther()"
+              oninput="toggleRamOther()"
+              onblur="validateRam(true)"
+              required
+            />
             <datalist id="ramList"></datalist>
+            <div class="hint">List chunein ya direct 1-2 digit + DDR2/3/4/5 likhein (ya Other)</div>
             <div id="ramOtherWrap" class="custom-spec-row hidden">
               <div>
                 <input type="text" id="ramOther" inputmode="numeric" maxlength="2" placeholder="1-2 digit (e.g. 8, 16)" onblur="validateRam(true)" oninput="validateRam(false)" />
-                <div class="hint">1 or 2 digit only</div>
+                <div class="hint">Size (1-2 digit)</div>
               </div>
               <div>
                 <select id="ramDdrType" onchange="validateRam(true)" onblur="validateRam(true)">
@@ -390,7 +399,7 @@
                   <option value="DDR4">DDR4</option>
                   <option value="DDR5">DDR5</option>
                 </select>
-                <div class="hint">Required for Other</div>
+                <div class="hint">DDR version</div>
               </div>
             </div>
             <div id="ramError" class="field-error"></div>
@@ -398,12 +407,21 @@
 
           <div class="form-group">
             <label>HDD / SSD <span class="req">*</span></label>
-            <input list="hddList" id="hdd" onchange="toggleHddOther()" oninput="toggleHddOther()" onblur="validateHdd(true)" required />
+            <input
+              list="hddList"
+              id="hdd"
+              placeholder="Select or type e.g. 512 GB SSD"
+              onchange="toggleHddOther()"
+              oninput="toggleHddOther()"
+              onblur="validateHdd(true)"
+              required
+            />
             <datalist id="hddList"></datalist>
+            <div class="hint">List chunein ya direct 1-2 digit + HDD/SSD/NVMe likhein (ya Other)</div>
             <div id="hddOtherWrap" class="custom-spec-row hidden">
               <div>
                 <input type="text" id="hddOther" inputmode="numeric" maxlength="2" placeholder="1-2 digit (e.g. 1, 2, 16)" onblur="validateHdd(true)" oninput="validateHdd(false)" />
-                <div class="hint">1 or 2 digit only</div>
+                <div class="hint">Size (1-2 digit)</div>
               </div>
               <div>
                 <select id="hddType" onchange="validateHdd(true)" onblur="validateHdd(true)">
@@ -412,7 +430,7 @@
                   <option value="SSD">SSD</option>
                   <option value="NVMe SSD">NVMe SSD</option>
                 </select>
-                <div class="hint">Required for Other</div>
+                <div class="hint">Storage type</div>
               </div>
             </div>
             <div id="hddError" class="field-error"></div>
@@ -675,30 +693,58 @@
     }
   }
 
+  function parseDirectRam(raw) {
+    const normalized = raw.trim().toUpperCase().replace(/\s+/g, " ");
+    const match = normalized.match(/^(\d{1,2})\s*(?:GB)?\s*(DDR2|DDR3|DDR4|DDR5)$/);
+    if (!match) return null;
+    return `${match[1]} GB ${match[2]}`;
+  }
+
+  function parseDirectHdd(raw) {
+    const normalized = raw.trim().replace(/\s+/g, " ");
+    const match = normalized.match(/^(\d{1,2})\s*(?:GB|TB)?\s*(HDD|SSD|NVME(?:\s*SSD)?)$/i);
+    if (!match) return null;
+    const digits = match[1];
+    const typeRaw = match[2].toUpperCase().replace(/\s+/g, " ");
+    const type = typeRaw === "NVME" ? "NVMe SSD" : typeRaw === "NVME SSD" ? "NVMe SSD" : typeRaw;
+    const unit = Number(digits) <= 8 ? "TB" : "GB";
+    return `${digits} ${unit} ${type}`;
+  }
+
   function validateRam(showError = true) {
     const raw = document.getElementById("ram").value.trim();
     if (!raw) {
       setFieldError(["ram"], "ramError", "RAM required hai.", showError);
       return { ok: false, error: "RAM required hai." };
     }
-    if (raw.toLowerCase() !== "other") {
+    if (raw.toLowerCase() === "other") {
+      const digits = document.getElementById("ramOther").value.trim();
+      const ddr = document.getElementById("ramDdrType").value.trim().toUpperCase();
+      if (!/^\d{1,2}$/.test(digits)) {
+        const msg = "RAM (Other): 1 ya 2 digit size daalein (e.g. 8, 16, 32).";
+        setFieldError(["ramOther"], "ramError", msg, showError);
+        return { ok: false, error: msg };
+      }
+      if (!["DDR2", "DDR3", "DDR4", "DDR5"].includes(ddr)) {
+        const msg = "RAM (Other): DDR2, DDR3, DDR4 ya DDR5 select karein.";
+        setFieldError(["ramDdrType"], "ramError", msg, showError);
+        return { ok: false, error: msg };
+      }
+      setFieldError(["ram", "ramOther", "ramDdrType"], "ramError", "", false);
+      return { ok: true, value: `${digits} GB ${ddr}` };
+    }
+    if (RAM_LIST.some(item => item.toLowerCase() === raw.toLowerCase() && item.toLowerCase() !== "other")) {
       setFieldError(["ram", "ramOther", "ramDdrType"], "ramError", "", false);
       return { ok: true, value: raw };
     }
-    const digits = document.getElementById("ramOther").value.trim();
-    const ddr = document.getElementById("ramDdrType").value.trim().toUpperCase();
-    if (!/^\d{1,2}$/.test(digits)) {
-      const msg = "RAM (Other): 1 ya 2 digit number daalein (e.g. 8, 16, 32).";
-      setFieldError(["ramOther"], "ramError", msg, showError);
-      return { ok: false, error: msg };
-    }
-    if (!["DDR2", "DDR3", "DDR4", "DDR5"].includes(ddr)) {
-      const msg = "RAM (Other): DDR2, DDR3, DDR4 ya DDR5 select karein.";
-      setFieldError(["ramDdrType"], "ramError", msg, showError);
+    const parsed = parseDirectRam(raw);
+    if (!parsed) {
+      const msg = "RAM me 1-2 digit + DDR2/DDR3/DDR4/DDR5 likhein (e.g. 16 GB DDR4) ya Other select karein.";
+      setFieldError(["ram"], "ramError", msg, showError);
       return { ok: false, error: msg };
     }
     setFieldError(["ram", "ramOther", "ramDdrType"], "ramError", "", false);
-    return { ok: true, value: `${digits} GB ${ddr}` };
+    return { ok: true, value: parsed };
   }
 
   function validateHdd(showError = true) {
@@ -707,25 +753,35 @@
       setFieldError(["hdd"], "hddError", "HDD/SSD required hai.", showError);
       return { ok: false, error: "HDD/SSD required hai." };
     }
-    if (raw.toLowerCase() !== "other") {
+    if (raw.toLowerCase() === "other") {
+      const digits = document.getElementById("hddOther").value.trim();
+      const type = document.getElementById("hddType").value.trim();
+      if (!/^\d{1,2}$/.test(digits)) {
+        const msg = "HDD/SSD (Other): 1 ya 2 digit size daalein (e.g. 1, 2, 16, 64).";
+        setFieldError(["hddOther"], "hddError", msg, showError);
+        return { ok: false, error: msg };
+      }
+      if (!["HDD", "SSD", "NVMe SSD"].includes(type)) {
+        const msg = "HDD/SSD (Other): HDD, SSD ya NVMe SSD select karein.";
+        setFieldError(["hddType"], "hddError", msg, showError);
+        return { ok: false, error: msg };
+      }
+      setFieldError(["hdd", "hddOther", "hddType"], "hddError", "", false);
+      const unit = Number(digits) <= 8 ? "TB" : "GB";
+      return { ok: true, value: `${digits} ${unit} ${type}` };
+    }
+    if (HDD_LIST.some(item => item.toLowerCase() === raw.toLowerCase() && item.toLowerCase() !== "other")) {
       setFieldError(["hdd", "hddOther", "hddType"], "hddError", "", false);
       return { ok: true, value: raw };
     }
-    const digits = document.getElementById("hddOther").value.trim();
-    const type = document.getElementById("hddType").value.trim();
-    if (!/^\d{1,2}$/.test(digits)) {
-      const msg = "HDD/SSD (Other): 1 ya 2 digit number daalein (e.g. 1, 2, 16, 64).";
-      setFieldError(["hddOther"], "hddError", msg, showError);
-      return { ok: false, error: msg };
-    }
-    if (!["HDD", "SSD", "NVMe SSD"].includes(type)) {
-      const msg = "HDD/SSD (Other): HDD, SSD ya NVMe SSD select karein.";
-      setFieldError(["hddType"], "hddError", msg, showError);
+    const parsed = parseDirectHdd(raw);
+    if (!parsed) {
+      const msg = "HDD/SSD me 1-2 digit + HDD/SSD/NVMe likhein (e.g. 512 GB SSD, 1 TB NVMe) ya Other select karein.";
+      setFieldError(["hdd"], "hddError", msg, showError);
       return { ok: false, error: msg };
     }
     setFieldError(["hdd", "hddOther", "hddType"], "hddError", "", false);
-    const unit = Number(digits) <= 8 ? "TB" : "GB";
-    return { ok: true, value: `${digits} ${unit} ${type}` };
+    return { ok: true, value: parsed };
   }
 
   function resolveValue(selectId, otherId) {
@@ -837,7 +893,7 @@
     btn.disabled = true;
 
     try {
-      const payloadItems = draftItems.map(d => ({ ...d, aebasId, empId: aebasId, office }));
+      const payloadItems = draftItems.map(d => ({ ...d, aebasId, office }));
       const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/submit_assets_batch`, {
         method: "POST",
         headers: {
@@ -845,7 +901,7 @@
           "apikey": SUPABASE_ANON_KEY,
           "Authorization": `Bearer ${SUPABASE_ANON_KEY}`
         },
-        body: JSON.stringify({ p_aebas_id: aebasId, p_emp_id: aebasId, p_items: payloadItems })
+        body: JSON.stringify({ p_aebas_id: aebasId, p_items: payloadItems })
       });
       const rawText = await res.text();
       let data = {};
